@@ -12,7 +12,7 @@ LABEL org.opencontainers.image.title="Vauldy" \
 RUN set -eu; \
     apt-get update; \
     case "$TARGETARCH" in \
-      amd64) packages="libstdc++6 libnuma1 libx11-6" ;; \
+      amd64) packages="libstdc++6 libnuma1 libx11-6 libxext6" ;; \
       arm64) packages="ffmpeg" ;; \
       *) exit 1 ;; \
     esac; \
