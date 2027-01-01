@@ -8,8 +8,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"knox-media/internal/documenttask"
 	"knox-media/internal/doctrans"
+	"knox-media/internal/documenttask"
 )
 
 // ServeDocumentPreviewTask serves the committed preview PDF or idempotently
@@ -191,7 +191,10 @@ func (h *Handler) EnqueueDocumentFulltext(c *gin.Context) {
 	h.App.DB.QueryRow(`SELECT COALESCE(ingest_generation,0) FROM media WHERE id=?`, id).Scan(&generation)
 
 	store := documenttask.NewStore(h.App.DB)
-	store.EnsureFulltextSchema(c.Request.Context())
+	if err := store.EnsureFulltextSchema(c.Request.Context()); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 
 	input := documenttask.FulltextInput{
 		MediaID:      id,

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -305,7 +304,7 @@ func TestSyncAdmissionIngestDefaultConcurrency(t *testing.T) {
 }
 
 func TestSyncAdmissionRacePreventsOverAdmission(t *testing.T) {
-	ResetSyncCounters()
+	defer ResetSyncCounters()
 	for iteration := 0; iteration < 10; iteration++ {
 		db, _ := openAdmissionTestDB(t)
 		ResetSyncCounters()
@@ -315,33 +314,37 @@ func TestSyncAdmissionRacePreventsOverAdmission(t *testing.T) {
 		setControlState(t, db, "metadata", "running")
 
 		start := make(chan struct{})
-		var success atomic.Int32
+		var leases [5]*SyncReservation
 		var wg sync.WaitGroup
-
-		for i := 0; i < 5; i++ {
-			wg.Add(1)
-			go func(idx int) {
+		ctx := context.Background()
+		for i := range leases {
+			wg.Go(func() {
 				<-start
-				ctx := context.Background()
 				res, err := AcquireSync(ctx, db, SyncAdmissionRequest{
-					Owner:    "racer",
-					TaskType: "metadata",
-					Stage:    "metadata-probe",
+					Owner: "racer", TaskType: "metadata", Stage: "metadata-probe",
 				}, policy, 30*time.Second)
-				if err == nil {
-					success.Add(1)
+				var blocked ErrSyncBlocked
+				if err != nil && !errors.As(err, &blocked) {
+					t.Errorf("unexpected admission error: %v", err)
 				}
-				if res != nil {
-					_ = ReleaseSync(ctx, db, res.ExecutionID, "done", "racer")
-				}
-				wg.Done()
-			}(i)
+				leases[i] = res
+			})
 		}
 		close(start)
+		// Hold every successful lease until all contenders have tried to acquire one.
 		wg.Wait()
-
-		if success.Load() != 1 {
-			t.Fatalf("iteration %d: expected exactly 1 success, got %d", iteration, success.Load())
+		admitted := 0
+		for _, res := range leases {
+			if res == nil {
+				continue
+			}
+			admitted++
+			if err := ReleaseSync(ctx, db, res.ExecutionID, "done", "racer"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if admitted != 1 {
+			t.Fatalf("iteration %d: got %d concurrent leases, want 1", iteration, admitted)
 		}
 	}
 }

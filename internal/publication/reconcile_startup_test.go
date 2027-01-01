@@ -143,7 +143,13 @@ func TestActiveV1ReplacementNewEncryptionHidesVideoAndPhoto(t *testing.T) {
 }
 
 func TestValidateCurrentV2RejectsEmptyAndMismatchedSnapshots(t *testing.T) {
-	for _, tc := range []struct{ name, mutation string }{{"empty", `UPDATE media_ingest_run SET config_snapshot_json='{}'`}, {"required", `UPDATE media_ingest_step SET required=0 WHERE step_type='poster'`}, {"dependency", `DELETE FROM media_ingest_step_dependency`}} {
+	for _, tc := range []struct{ name, mutation string }{
+		{"empty", `UPDATE media_ingest_run SET config_snapshot_json='{}'`},
+		{"required", `UPDATE media_ingest_step SET required=0 WHERE step_type='poster'`},
+		// Missing edges are repairable. A dependency outside the snapshot must fail.
+		{"dependency", `INSERT INTO media_ingest_step_dependency(step_id,depends_on_step_id,dependency_kind)
+            SELECT id,id,'success' FROM media_ingest_step WHERE step_type='poster'`},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db := openPlannerTestDB(t)
 			_, mid, scan := seedPlannerMedia(t, db, "video", 0, 0, 0)

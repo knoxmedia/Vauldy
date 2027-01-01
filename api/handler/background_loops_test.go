@@ -50,6 +50,27 @@ func TestRouterRegisteredStartLoopsDoNotDetach(t *testing.T) {
 	}
 }
 
+func TestTranscodeTaskLoopStopsOnServerShutdown(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		(&Handler{}).StartTranscodeTaskLoop(ctx)
+	}()
+	select {
+	case <-done:
+		t.Fatal("transcode loop returned before cancellation")
+	case <-time.After(30 * time.Millisecond):
+	}
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("transcode loop did not stop on cancellation")
+	}
+}
+
 func TestStartPhotoFaceLoopBlocksUntilCancelled(t *testing.T) {
 	h := &Handler{}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -124,14 +145,14 @@ func TestRouterLoopWorkersDoNotUseBackgroundContext(t *testing.T) {
 // --- Task 12: Legacy Loop and Direct Spawn tests ---
 
 // TestLegacyLoop_MigratedStartFunctionsForbidden verifies that Phase 5 does not
-// allow legacy Start*Loop functions in background worker entry points.
+// allow separate loops for queues migrated to post-ingest. Batch transcode
+// and packaging still run in the server-owned loop tested above.
 func TestLegacyLoop_MigratedStartFunctionsForbidden(t *testing.T) {
 	forbiddenFiles := map[string][]string{
 		"media_worker_loops.go": {
 			"StartKeyframeTaskLoop",
 			"StartAtrackTaskLoop",
 			"StartPreviewTaskLoop",
-			"StartTranscodeTaskLoop",
 		},
 	}
 	for file, fns := range forbiddenFiles {

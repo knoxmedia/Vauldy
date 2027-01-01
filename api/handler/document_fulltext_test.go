@@ -93,19 +93,30 @@ func TestDocumentFullText_StatusEndpoint(t *testing.T) {
 func TestDocumentOCR_EnqueueEndpoint(t *testing.T) {
 	h, db, cleanup := setupFulltextHandler(t)
 	defer cleanup()
-	_ = db
-
+	if _, err := db.Exec(`INSERT INTO document_fulltext(media_id,generation,text_content) VALUES(1,1,'existing text')`); err != nil {
+		t.Fatal(err)
+	}
 	gin.SetMode(gin.TestMode)
-	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/media/1/document/fulltext", nil)
-	c.Params = gin.Params{{Key: "id", Value: "1"}}
-
-	h.EnqueueDocumentFulltext(c)
-
-	// 202 means queued for OCR/text extraction.
-	if w.Code != http.StatusAccepted {
-		t.Fatalf("expected 202, got %d: %s", w.Code, w.Body.String())
+	for _, want := range []int{http.StatusAccepted, http.StatusOK} {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/media/1/document/fulltext", nil)
+		c.Params = gin.Params{{Key: "id", Value: "1"}}
+		h.EnqueueDocumentFulltext(c)
+		if w.Code != want {
+			t.Fatalf("expected %d, got %d: %s", want, w.Code, w.Body.String())
+		}
+	}
+	task, err := documenttask.NewStore(db).GetFulltextByMediaID(context.Background(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if task.Status != documenttask.StatusWaiting {
+		t.Fatalf("unexpected task status %s", task.Status)
+	}
+	var text string
+	if err := db.QueryRow(`SELECT text_content FROM document_fulltext WHERE media_id=1 AND generation=1`).Scan(&text); err != nil || text != "existing text" {
+		t.Fatalf("committed text=%q err=%v", text, err)
 	}
 }
 
@@ -115,11 +126,22 @@ func TestDocumentFullText_EmptyTextSuccess(t *testing.T) {
 	defer cleanup()
 
 	store := documenttask.NewStore(db)
-	store.EnsureFulltextSchema(context.Background())
+	if err := store.EnsureFulltextSchema(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	input := documenttask.FulltextInput{MediaID: 1, SourcePath: "/test/empty.pdf", Generation: 1, Language: "eng", DocumentKind: "pdf"}
-	task, _ := store.EnqueueFulltext(context.Background(), input)
-	store.ClaimFulltext(context.Background(), "worker-1", 30*time.Second)
-	err := store.CommitFulltextDone(context.Background(), task.ID, "worker-1", 1,
+	task, err := store.EnqueueFulltext(context.Background(), input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	claimed, err := store.ClaimFulltext(context.Background(), "worker-1", 30*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if claimed == nil || claimed.ID != task.ID {
+		t.Fatalf("claimed %v, want task %d", claimed, task.ID)
+	}
+	err = store.CommitFulltextDone(context.Background(), task.ID, "worker-1", 1,
 		documenttask.FulltextResult{Text: "", TextSize: 0, TextHash: "", Mode: documenttask.FulltextNative, Language: "eng"},
 		"pdftext", "1.0")
 	if err != nil {

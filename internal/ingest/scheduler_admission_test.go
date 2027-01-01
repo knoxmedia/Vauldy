@@ -3,11 +3,11 @@ package ingest
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -96,6 +96,7 @@ func TestSchedulerAdmissionIngestSharedResourceDiskContention(t *testing.T) {
 }
 
 func TestSchedulerAdmissionConcurrencyIngestRespectedUnderRace(t *testing.T) {
+	defer scheduler.ResetSyncCounters()
 	for iteration := 0; iteration < 5; iteration++ {
 		db, _ := openIngestAdmissionDB(t)
 		scheduler.ResetSyncCounters()
@@ -105,33 +106,37 @@ func TestSchedulerAdmissionConcurrencyIngestRespectedUnderRace(t *testing.T) {
 		_ = setSchedulerControl(t, db, "ingest", "running")
 
 		start := make(chan struct{})
-		var admitted atomic.Int32
+		var leases [8]*scheduler.SyncReservation
 		var wg sync.WaitGroup
-
-		for i := 0; i < 8; i++ {
-			wg.Add(1)
-			go func() {
+		ctx := context.Background()
+		for i := range leases {
+			wg.Go(func() {
 				<-start
-				ctx := context.Background()
 				res, err := scheduler.AcquireSync(ctx, db, scheduler.SyncAdmissionRequest{
-					Owner:    "ingest-racer",
-					TaskType: "ingest",
-					Stage:    "ingest-file",
+					Owner: "ingest-racer", TaskType: "ingest", Stage: "ingest-file",
 				}, policy, 30*time.Second)
-				if err == nil {
-					admitted.Add(1)
+				var blocked scheduler.ErrSyncBlocked
+				if err != nil && !errors.As(err, &blocked) {
+					t.Errorf("unexpected admission error: %v", err)
 				}
-				if res != nil {
-					_ = scheduler.ReleaseSync(ctx, db, res.ExecutionID, "done", "ingest-racer")
-				}
-				wg.Done()
-			}()
+				leases[i] = res
+			})
 		}
 		close(start)
+		// Hold every successful lease until all contenders have tried to acquire one.
 		wg.Wait()
-
-		if admitted.Load() > 2 {
-			t.Fatalf("iteration %d: admitted %d > concurrency limit 2", iteration, admitted.Load())
+		admitted := 0
+		for _, res := range leases {
+			if res == nil {
+				continue
+			}
+			admitted++
+			if err := scheduler.ReleaseSync(ctx, db, res.ExecutionID, "done", "ingest-racer"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if admitted != 2 {
+			t.Fatalf("iteration %d: got %d concurrent leases, want 2", iteration, admitted)
 		}
 	}
 }

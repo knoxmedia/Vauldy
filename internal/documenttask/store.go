@@ -258,10 +258,11 @@ func scanTask(row *sql.Row) (*Task, error) {
 
 // --- Fulltext store methods ---
 
-// EnsureFulltextSchema creates the document_fulltext table.
+// EnsureFulltextSchema keeps task leases separate from document_fulltext,
+// which holds versioned extraction results and has no queue state.
 func (s *Store) EnsureFulltextSchema(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, `
-		CREATE TABLE IF NOT EXISTS document_fulltext (
+		CREATE TABLE IF NOT EXISTS document_fulltext_task (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			media_id INTEGER NOT NULL UNIQUE,
 			status TEXT NOT NULL DEFAULT 'waiting',
@@ -298,13 +299,13 @@ func (s *Store) EnsureFulltextSchema(ctx context.Context) error {
 func (s *Store) EnqueueFulltext(ctx context.Context, input FulltextInput) (*FulltextTask, error) {
 	var existing FulltextTask
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, status FROM document_fulltext WHERE media_id=?`, input.MediaID).Scan(&existing.ID, &existing.Status)
+		`SELECT id, status FROM document_fulltext_task WHERE media_id=?`, input.MediaID).Scan(&existing.ID, &existing.Status)
 	if err == nil {
 		if existing.Status == StatusDone || existing.Status == StatusRunning || existing.Status == StatusWaiting {
 			return nil, DuplicateError{}
 		}
 		_, err = s.db.ExecContext(ctx,
-			`UPDATE document_fulltext SET status='waiting', lease_owner='', lease_until=NULL,
+			`UPDATE document_fulltext_task SET status='waiting', lease_owner='', lease_until=NULL,
 			 generation=?, retry_round=retry_round+1, attempts=0, last_error='', updated_at=CURRENT_TIMESTAMP
 			 WHERE media_id=? AND status IN ('failed','cancelled')`,
 			input.Generation, input.MediaID)
@@ -318,7 +319,7 @@ func (s *Store) EnqueueFulltext(ctx context.Context, input FulltextInput) (*Full
 	}
 
 	result, err := s.db.ExecContext(ctx,
-		`INSERT INTO document_fulltext(media_id,status,generation,language,max_pages,max_bytes)
+		`INSERT INTO document_fulltext_task(media_id,status,generation,language,max_pages,max_bytes)
 		 VALUES(?,'waiting',?,?,?,?)`,
 		input.MediaID, input.Generation, input.Language, input.MaxPages, input.MaxBytes)
 	if err != nil {
@@ -332,9 +333,9 @@ func (s *Store) EnqueueFulltext(ctx context.Context, input FulltextInput) (*Full
 func (s *Store) ClaimFulltext(ctx context.Context, owner string, leaseDuration time.Duration) (*FulltextTask, error) {
 	leaseUntil := time.Now().Add(leaseDuration)
 	result, err := s.db.ExecContext(ctx,
-		`UPDATE document_fulltext SET status='running', lease_owner=?, lease_until=?,
+		`UPDATE document_fulltext_task SET status='running', lease_owner=?, lease_until=?,
 		 attempts=attempts+1, started_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP
-		 WHERE id=(SELECT id FROM document_fulltext WHERE status='waiting' ORDER BY id LIMIT 1)
+		 WHERE id=(SELECT id FROM document_fulltext_task WHERE status='waiting' ORDER BY id LIMIT 1)
 		 AND status='waiting'`, owner, leaseUntil)
 	if err != nil {
 		return nil, err
@@ -349,7 +350,7 @@ func (s *Store) ClaimFulltext(ctx context.Context, owner string, leaseDuration t
 // CommitFulltextDone marks a fulltext task as done with the extraction result.
 func (s *Store) CommitFulltextDone(ctx context.Context, taskID int64, owner string, generation int64, ftResult FulltextResult, engine, engineVersion string) error {
 	res, err := s.db.ExecContext(ctx,
-		`UPDATE document_fulltext SET status='done', mode=?, language=?, engine=?, engine_version=?,
+		`UPDATE document_fulltext_task SET status='done', mode=?, language=?, engine=?, engine_version=?,
 		 text_hash=?, text_preview=?, text_size=?, page_count=?, page_coverage=?,
 		 finished_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP
 		 WHERE id=? AND status='running' AND lease_owner=? AND generation=?`,
@@ -369,7 +370,7 @@ func (s *Store) CommitFulltextDone(ctx context.Context, taskID int64, owner stri
 // CancelFulltext cancels a running fulltext task.
 func (s *Store) CancelFulltext(ctx context.Context, taskID int64, owner string) error {
 	result, err := s.db.ExecContext(ctx,
-		`UPDATE document_fulltext SET status='cancelled', finished_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP
+		`UPDATE document_fulltext_task SET status='cancelled', finished_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP
 		 WHERE id=? AND status='running' AND lease_owner=?`, taskID, owner)
 	if err != nil {
 		return err
@@ -387,7 +388,7 @@ func (s *Store) GetFulltext(ctx context.Context, id int64) (*FulltextTask, error
 		SELECT id,media_id,status,lease_owner,lease_until,generation,retry_round,attempts,
 		 max_attempts,max_pages,max_bytes,mode,language,engine,engine_version,source_hash,text_hash,text_preview,
 		 text_size,page_count,page_coverage,fts_entity,last_error,created_at,updated_at,
-		 started_at,finished_at FROM document_fulltext WHERE id=?`, id)
+		 started_at,finished_at FROM document_fulltext_task WHERE id=?`, id)
 	var t FulltextTask
 	var lu, sa, fa sql.NullTime
 	err := row.Scan(&t.ID, &t.MediaID, &t.Status, &t.LeaseOwner, &lu, &t.Generation,
@@ -417,7 +418,7 @@ func (s *Store) GetFulltext(ctx context.Context, id int64) (*FulltextTask, error
 // GetFulltextByMediaID returns the fulltext task for a media item.
 func (s *Store) GetFulltextByMediaID(ctx context.Context, mediaID int64) (*FulltextTask, error) {
 	var id int64
-	err := s.db.QueryRowContext(ctx, `SELECT id FROM document_fulltext WHERE media_id=?`, mediaID).Scan(&id)
+	err := s.db.QueryRowContext(ctx, `SELECT id FROM document_fulltext_task WHERE media_id=?`, mediaID).Scan(&id)
 	if err != nil {
 		return nil, err
 	}
@@ -428,7 +429,7 @@ func (s *Store) GetFulltextByMediaID(ctx context.Context, mediaID int64) (*Fullt
 func (s *Store) GetFulltextByOwner(ctx context.Context, owner string) (*FulltextTask, error) {
 	var id int64
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id FROM document_fulltext WHERE status='running' AND lease_owner=? LIMIT 1`, owner).Scan(&id)
+		`SELECT id FROM document_fulltext_task WHERE status='running' AND lease_owner=? LIMIT 1`, owner).Scan(&id)
 	if err != nil {
 		return nil, err
 	}
@@ -440,7 +441,7 @@ func (s *Store) ListCompleteFulltext(ctx context.Context, mediaIDs []int64) ([]F
 	if len(mediaIDs) == 0 {
 		return nil, nil
 	}
-	query := `SELECT id FROM document_fulltext WHERE status='done' AND media_id IN (`
+	query := `SELECT id FROM document_fulltext_task WHERE status='done' AND media_id IN (`
 	args := make([]interface{}, len(mediaIDs))
 	for i, id := range mediaIDs {
 		if i > 0 {

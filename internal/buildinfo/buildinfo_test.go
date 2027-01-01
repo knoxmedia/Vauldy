@@ -176,10 +176,13 @@ func TestPowerShellBuildUsesUniqueCheckerAndRestoresEnvironment(t *testing.T) {
 			t.Errorf("build.ps1 missing cleanup/env construct %q", want)
 		}
 	}
-	buildAt := strings.Index(src, "& go build -ldflags $ldflags -o $buildCheck")
+	buildAt := strings.Index(src, "& $GoExe build -ldflags $ldflags -o $buildCheck ./cmd/buildinfo-check")
+	if buildAt < 0 {
+		t.Fatal("build.ps1 does not build the metadata checker with the resolved Go executable")
+	}
 	tryAt := strings.LastIndex(src[:buildAt], "try {")
 	finallyAt := strings.Index(src[buildAt:], "finally {")
-	if buildAt < 0 || tryAt < 0 || finallyAt < 0 {
+	if tryAt < 0 || finallyAt < 0 {
 		t.Errorf("checker build is not enclosed by outer try/finally")
 	}
 	if strings.Contains(src, "Remove-Item Env:GOOS, Env:GOARCH, Env:CGO_ENABLED") {

@@ -3,11 +3,11 @@ package scancoord
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -215,7 +215,8 @@ func TestSchedulerAdmissionSequentialScanStages(t *testing.T) {	scheduler.ResetS
 	_ = scheduler.ReleaseSync(ctx, db, stage2.ExecutionID, "poster-done", "scanner")
 }
 
-func TestSchedulerAdmissionScanRaceOneLibraryLease(t *testing.T) {	scheduler.ResetSyncCounters()
+func TestSchedulerAdmissionScanRaceOneLibraryLease(t *testing.T) {
+	defer scheduler.ResetSyncCounters()
 	for iteration := 0; iteration < 5; iteration++ {
 		db, _ := openScanAdmissionDB(t)
 		scheduler.ResetSyncCounters()
@@ -225,33 +226,37 @@ func TestSchedulerAdmissionScanRaceOneLibraryLease(t *testing.T) {	scheduler.Res
 		scanSetControl(t, db, "scan", "running")
 
 		start := make(chan struct{})
-		var leased atomic.Int32
+		var leases [8]*scheduler.SyncReservation
 		var wg sync.WaitGroup
-
-		for i := 0; i < 8; i++ {
-			wg.Add(1)
-			go func() {
+		ctx := context.Background()
+		for i := range leases {
+			wg.Go(func() {
 				<-start
-				ctx := context.Background()
 				res, err := scheduler.AcquireSync(ctx, db, scheduler.SyncAdmissionRequest{
-					Owner:    "scan-racer",
-					TaskType: "scan",
-					Stage:    "scan-library",
+					Owner: "scan-racer", TaskType: "scan", Stage: "scan-library",
 				}, policy, 30*time.Second)
-				if err == nil {
-					leased.Add(1)
+				var blocked scheduler.ErrSyncBlocked
+				if err != nil && !errors.As(err, &blocked) {
+					t.Errorf("unexpected admission error: %v", err)
 				}
-				if res != nil {
-					_ = scheduler.ReleaseSync(ctx, db, res.ExecutionID, "done", "scan-racer")
-				}
-				wg.Done()
-			}()
+				leases[i] = res
+			})
 		}
 		close(start)
+		// Hold every successful lease until all contenders have tried to acquire one.
 		wg.Wait()
-
-		if leased.Load() > 1 {
-			t.Fatalf("iteration %d: scan leases %d > global limit 1", iteration, leased.Load())
+		admitted := 0
+		for _, res := range leases {
+			if res == nil {
+				continue
+			}
+			admitted++
+			if err := scheduler.ReleaseSync(ctx, db, res.ExecutionID, "done", "scan-racer"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if admitted != 1 {
+			t.Fatalf("iteration %d: got %d concurrent leases, want 1", iteration, admitted)
 		}
 	}
 }

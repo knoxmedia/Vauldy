@@ -253,12 +253,19 @@ func TestNewVideoPublishesAfterRequiredStepsWhileOptionalRemainWaiting(t *testin
 	if len(p.Items) != 1 || p.Items[0].ID != e.mediaID || p.Items[0].State != "published" || p.Items[0].Poster != storage.PlainPosterURL(e.mediaID) {
 		t.Fatalf("published payload=%+v body=%s", p.Items, w.Body.String())
 	}
-	var optionalWaiting int
-	if err := e.db.QueryRow(`SELECT COUNT(*) FROM media_ingest_step WHERE run_id=? AND required=0 AND status='waiting'`, e.runID).Scan(&optionalWaiting); err != nil {
+	// Publication completes the visibility step, leaving all other optional jobs queued.
+	var optional string
+	if err := e.db.QueryRow(`SELECT group_concat(step_type || ':' || status, ',') FROM (
+ SELECT step_type,status FROM media_ingest_step WHERE run_id=? AND required=0 ORDER BY step_type)`, e.runID).Scan(&optional); err != nil {
 		t.Fatal(err)
 	}
-	if optionalWaiting != 6 {
-		t.Fatalf("optional waiting steps=%d, want 6", optionalWaiting)
+	want := "atrack_extract:waiting,media_visible:done,"
+	if coreiface.IngestPreparePlannerHandle() != nil {
+		want += "prepare:waiting,"
+	}
+	want += "preview:waiting,scrape:waiting,subtitle_extract:waiting"
+	if optional != want {
+		t.Fatalf("optional steps=%s, want %s", optional, want)
 	}
 	w = e2eRequest(t, e, false, http.MethodGet, fmt.Sprintf("/api/v1/media/%d/poster.jpg", e.mediaID), e.h.ServeMediaPoster)
 	if w.Code != 200 || w.Body.String() != "jpeg" {
