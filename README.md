@@ -1,4 +1,4 @@
-# Vauldy
+# Vauldy Community Edition · 社区版
 
 **Your private, permanent, and secure family digital safe** / *私人的、永久的、安全的家庭数字保险箱*
 
@@ -9,7 +9,7 @@
 [Docker](https://docker.com)
 [Website](https://knoxmedia.github.io/)
 
-[English](#english) · [中文](#中文)
+[English](#english) · [中文](#中文) · [Download v0.1.6 / 下载](https://github.com/knoxmedia/Vauldy/releases/tag/0.1.6) · [Release notes / 发布说明](./.release-notes-v0.1.6.md)
 
 ---
 
@@ -17,17 +17,19 @@
 
 ### Overview
 
-**Vauldy** is a family digital safe — a self-hosted, locally encrypted vault for your movies, photos, music, documents, and cherished memories. Everything stays on your own hardware behind strong encryption. No cloud, no leaks, no surveillance. Think of it as the digital equivalent of a fireproof home safe, purpose-built for the media and memories that matter most.
+**Vauldy** is a self-hosted media library for movies, TV shows, music, photos and documents. Store files on your own disks or mounted folders and choose who can browse each library.
 
 Vauldy ships as a single binary with an embedded web UI, or as a Docker container. It runs anywhere — a home NAS, an old PC, a Raspberry Pi alternative, or a VPS you control.
+
+**New in v0.1.6** — Light and dark themes, reverse proxy sub-paths, folder-scoped browsing, improved media uploads and more reliable background tasks. [See all changes](./.release-notes-v0.1.6.md).
 
 
 | Item         | Details                                            |
 | ------------ | -------------------------------------------------- |
-| Backend      | Go 1.25+ · Gin · SQLite · Redis (optional)         |
+| Backend | Go 1.25.4+ · Gin · SQLite |
 | Frontend     | React 19 · TypeScript 6 · Ant Design 6 · Vite 8    |
-| Media Engine | FFmpeg / FFprobe · Shaka Packager                  |
-| Encryption   | Widevine · FairPlay · PowerDRM · HLS AES-128       |
+| Media Engine | FFmpeg / FFprobe |
+| Storage | Optional local encryption with resumable processing |
 | Task Control | Unified task plane · resource scheduler · durable ingest & publication |
 | Default Port | `8200`                                             |
 | Platforms    | Windows / Linux / macOS / Docker                   |
@@ -49,10 +51,10 @@ Vauldy ships as a single binary with an embedded web UI, or as a Docker containe
 
 | Principle            | What it means                                                        |
 | -------------------- | -------------------------------------------------------------------- |
-| 🔐 **100% Local**    | Everything runs on your device. Files never leave your network.      |
-| 🛡️ **Encrypted**     | Widevine, FairPlay, PowerDRM, and HLS AES-128 protect your content.  |
+| 🔐 **Local storage** | Keep your media on disks or mounted folders you control. |
+| 🛡️ **Folder permissions** | Give each user access to selected folders in a library. |
 | 👁️ **Zero Telemetry** | No analytics, no phone-home, no tracking. Your data is yours.        |
-| 🧱 **Air-gap Ready**  | Fully functional without internet access after initial setup.        |
+| 🧱 **Offline playback** | Play local files offline. Online metadata providers need a connection. |
 | 🔑 **You Hold the Keys** | JWT auth, OAuth credentials, per-library ACL — you decide who sees what. |
 
 
@@ -63,18 +65,18 @@ Vauldy ships as a single binary with an embedded web UI, or as a Docker containe
 | Domain              | Capabilities                                                                                      |
 | ------------------- | ------------------------------------------------------------------------------------------------- |
 | 🏦 Media Vault       | Movies · TV · Anime · Music · Photos · Documents — multiple libraries, each with dedicated browse & playback UI |
-| 🔐 Content Encryption | Widevine · FairPlay · PowerDRM · HLS AES-128, built-in license server, resumable AES-CTR sessions  |
-| ▶️ Secure Playback   | Direct MP4 · HLS/DASH adaptive streaming · JIT on-demand transcode · Global music player          |
+| 🔐 Local encryption | Resumable encryption for media and derived assets |
+| ▶️ Secure Playback   | Direct MP4 · HLS adaptive streaming · JIT on-demand transcode · Global music player          |
 | 🔍 Metadata          | TMDB · TVDB · Douban · Bangumi · OMDb · AI LLM fallback · cast/crew scraping                     |
 | 🖼️ Previews          | Scrubber sprite thumbnails + WebVTT timeline, poster pre-capture during scan                      |
 | 📝 Subtitles         | Embedded extraction · Sidecar scan · PGS bitmap OCR · Whisper ASR · LLM proofreading              |
 | 🎵 Multi-audio       | Pre-extracted audio tracks, multi-audio HLS master playlist                                       |
 | ⚙️ Task Manager      | Unified task control plane · overview & drill-down · batch actions · alignment display            |
 | 🛠️ Resource Scheduler | Capacity reservations · queue claims · admission explain · aging & library fairness              |
-| 🔄 Durable Ingest    | Enqueue/claim/recovery · immutable processing lifecycle · publication policy v2 · scan coordination |
+| 🔄 Durable Ingest    | Enqueue/claim/recovery · immutable processing lifecycle · publication policy v3 · scan coordination |
 | 👥 Access Control    | Multi-role accounts · Library-level ACL · Parental controls (ratings + PIN + time windows)        |
 | 🔒 Auth & Tokens     | JWT sessions · OAuth client credentials · Bearer / Query token dual mode                          |
-| 🛠️ Scale             | Embedded single-binary → Docker → Distributed Redis cluster                                       |
+| 🛠️ Deployment | Single server or Docker, with optional reverse proxy sub-path |
 
 
 ---
@@ -109,18 +111,15 @@ flowchart TB
     MusicStore["Albums / Artists / Genres"]
     PhotoAI["Photo Classify / Face / Geo"]
     DocParse["Document Parse & PDF Preview"]
-    Transcode["Transcode & DRM Packaging"]
+    Transcode["On-demand HLS transcoding"]
     JIT["On-Demand Transcode Sessions"]
     Preview["Preview Thumbnails"]
     Subtitle["Subtitle Pipeline & OCR/ASR"]
     Lyric["Lyric ASR"]
-    DRM["License Service"]
   end
 
   subgraph Workers["Background Workers"]
     TW["Transcode Worker"]
-    PW["DRM Package Worker"]
-    SW["Slice Workers (Redis)"]
     ATW["Audio Track Extraction"]
     KFW["Keyframe Indexing"]
     LTW["Lyric Tasks"]
@@ -153,39 +152,22 @@ flowchart TB
   Scanner --> FS
 ```
 
-#### Deployment Modes
+#### Deployment modes
 
-```mermaid
-flowchart LR
-  subgraph Embedded["Embedded (single process)"]
-    S1["vauldy.exe"]
-    S1W["All workers in-process"]
-  end
+Run the embedded server directly or in Docker. Both serve the UI and API on port `8200` by default. Mount persistent storage for the database, keys and media when using Docker.
 
-  subgraph Distributed["Distributed (Redis cluster)"]
-    Redis[("Redis")]
-    Sched["scheduler"]
-    Slice1["sliceworker × N"]
-    Trans1["transcodeworker × M"]
-    Redis --- Sched
-    Sched --> Slice1
-    Sched --> Trans1
-  end
-
-  Embedded -.->|"Falls back when no Redis"| Distributed
-```
 
 ---
 
 ### Key Design Principles
 
-1. **Data never leaves your home.** All storage is local or mounted via your own filesystem. No cloud dependencies.
-2. **Encryption at rest and in transit.** DRM packaging for video content, AES-128 for HLS streams, resumable AES-CTR sessions, built-in license service with audit trail.
+1. **Local storage.** Your library lives on your own filesystem. You choose the metadata providers.
+2. **Local encryption.** Enable encryption for selected libraries and back up the keys with your data.
 3. **Single-binary simplicity.** `cmd/server` embeds the React frontend — one command, one process, one port.
 4. **Durable by design.** Ingest, publication, and task control persist every step — crash-safe with startup recovery and self-repair.
 5. **Permissions you control.** Per-library ACL, parental controls with PIN and schedule windows, OAuth credentials for external integrations.
-6. **Optional scale-out.** Redis-backed distributed transcode/slice workers when a single machine isn't enough. Graceful fallback to in-process mode.
-7. **Air-gap friendly.** Run fully disconnected after the initial tool/model download. No internet? No problem.
+6. **Sub-path support.** Serve the UI and API under one reverse proxy prefix.
+7. **Offline playback.** Local playback works without online metadata lookups.
 
 ---
 
@@ -196,12 +178,6 @@ vauldy/
 ├── .github/workflows/   # CI: desktop builds + Docker Hub publishing
 ├── cmd/
 │   ├── server/           # Main entrypoint
-│   ├── scheduler/        # JIT scheduler (Redis)
-│   ├── schedulerd/       # Scheduler daemon (standalone)
-│   ├── sliceworker/      # Distributed slice worker
-│   ├── sliceworkerd/     # Slice daemon (standalone)
-│   ├── transcodeworker/  # Distributed transcode worker
-│   ├── transcodeworkerd/ # Transcode daemon (standalone)
 │   ├── buildinfo-check/  # Release metadata validation helper
 │   ├── dedupe-scheduled/ # Scheduled dedupe helper
 │   └── doctrans-test/    # Office→PDF conversion smoke test
@@ -236,8 +212,7 @@ vauldy/
 │   ├── docparse/         # Document metadata (PDF/EPUB)
 │   ├── doccover/         # Document cover generation
 │   ├── doctrans/         # Office → PDF preview
-│   ├── transcode/        # HLS transcode & CMAF DRM packaging
-│   ├── drm/              # Local license service
+│   ├── transcode/        # HLS transcoding
 │   ├── jit/              # On-demand transcode sessions (+ hwenc detection)
 │   ├── preview/          # Scrubber sprite thumbnails
 │   ├── subtitle/         # Subtitle pipeline (extract/OCR/ASR)
@@ -270,7 +245,6 @@ vauldy/
 │       └── i18n/         # Locales: zh-CN, zh-TW, en, ja, ko
 ├── tools/
 │   ├── ffmpeg/bin/       # ffmpeg/ffprobe binaries
-│   ├── shaka-packager/   # Shaka Packager binary
 │   ├── asr/              # ASR scripts (Whisper/Paraformer)
 │   ├── subtitle_ocr/     # Bitmap subtitle OCR scripts
 │   ├── photo_classify/   # ONNX image classification model
@@ -288,15 +262,23 @@ vauldy/
 
 ### Quick Start
 
-#### Prerequisites
+#### Install or upgrade v0.1.6
 
-- Go 1.25+
-- Node.js 20+ (frontend dev only)
+[Download the Community Edition](https://github.com/knoxmedia/Vauldy/releases/tag/0.1.6) for Windows, Linux or macOS (AMD64 and ARM64). Verify the file against `SHA256SUMS`. All six builds embed the web UI. The Windows and Linux AMD64 archives include FFmpeg and FFprobe. For standalone binaries, install both separately and set their paths in `config.yml`.
+
+On Linux AMD64, extract the archive and run `./startup.sh` from its `vauldy` directory. The launcher sets the bundled library paths. On Windows AMD64, run `vauldy.exe` from the extracted folder.
+
+For an upgrade, stop the server, back up `config.yml`, the data directory and any external database or keys, then replace the executable. Keep the existing configuration. [Read the upgrade notes](./.release-notes-v0.1.6.md).
+
+#### Build prerequisites
+
+- Go 1.25.4 or later
+- Node.js 22.12+ with npm for the web UI
 - FFmpeg / FFprobe
 
 #### Key Configuration
 
-Edit `config.yml` before first deployment — at minimum:
+Edit `config.yml` before deployment. The example uses Windows tool paths and an optional proxy prefix.
 
 ```yaml
 security:
@@ -315,13 +297,12 @@ scan:
     video: [".mp4", ".mkv", ".webm", ".avi", ".mov", ".ts"]
     audio: [".mp3", ".flac", ".wav", ".aac", ".m4a"]
 
-# DRM encryption
-drm:
-  widevine:
-    enabled: false  # Requires external license service
-  powerdrm:
-    enabled: true   # Built-in custom encryption, works out-of-box
+# Optional reverse proxy prefix. Leave empty to serve at the root.
+server:
+  context_path: "/vauldy"
 ```
+
+With this example, open `http://localhost:8200/vauldy/` and forward the prefix unchanged. API calls start with `/vauldy/api/v1/`. Omit `context_path` to keep existing root URLs.
 
 #### Development
 
@@ -437,21 +418,17 @@ docker run -d \
 #### Secure Playback
 
 - **Direct progressive** playback for browser-compatible MP4
-- **HLS / DASH adaptive transcode** (multi-bitrate; DASH for DRM paths)
-- **JIT on-demand transcode** (Redis cluster or in-process sessions; seek/pause/resume/end)
+- **HLS playback** with on-demand transcoding
+- **In-process JIT sessions** with seek, pause, resume and stop
 - **Hardware acceleration detection**: NVENC / QSV / AMF / VAAPI, configurable in system options
 - Player engines: **PowerPlayer, xgplayer, Shaka Player** (auto-selected per scenario)
 - **Preview thumbnails** on the progress bar (sprite + WebVTT)
 - Multi-audio HLS; embedded & external subtitles as WebVTT
 - **Resume progress**, watched state, playback history with filtering
 
-#### Content Encryption (DRM)
+#### Encrypted storage
 
-- Per-library `drm_enabled`; CMAF fMP4 HLS packaging (Shaka Packager + FFmpeg fallback)
-- **Widevine, FairPlay, PowerDRM, HLS AES-128** playback paths
-- Built-in license endpoints; admin audit & license verification tools
 - **Resumable AES-CTR encryption sessions** with checkpointed media encryption; staged-encryption resume
-- Optional local-source cleanup after packaging (upload-origin files only)
 
 #### Subtitles & Audio
 
@@ -504,7 +481,7 @@ docker run -d \
 - **System options**: probe, test, and one-click install for ASR/OCR/photo classify/face/doc conversion
 - Scrape config (provider toggles & priority), AI Provider config (OpenAI / DeepSeek / Tongyi / Ollama)
 - User management (roles / permissions / library scope / parental controls), API credentials
-- DRM license audit, access logs
+- Access logs
 
 #### Security & Access Control
 
@@ -542,18 +519,16 @@ docker run -d \
 | `GET /api/v1/library/:id/documents`     | JWT  | Documents                         |
 | `GET /api/v1/library/:id/photo/persons` | JWT  | Photo person clusters             |
 
-#### Playback & DRM
+#### Playback
 
 | Endpoint                                     | Auth      | Description                        |
 | -------------------------------------------- | --------- | ---------------------------------- |
-| `GET /api/v1/media/:id/play`                 | JWT/Token | Playback plan (direct/HLS/JIT/DRM) |
+| `GET /api/v1/media/:id/play`                 | JWT/Token | Playback plan (direct/HLS/JIT) |
 | `GET /api/v1/media/:id/hls/`*                | Token     | HLS segments & playlists           |
-| `GET /api/v1/media/:id/dash/`*               | Token     | DASH assets (DRM)                  |
 | `GET /api/v1/media/:id/preview/*`            | Token     | Progress bar sprite + WebVTT       |
 | `GET /api/v1/media/:id/lyrics`               | JWT       | Lyrics content                     |
 | `GET /api/v1/media/:id/document/preview.pdf` | Token     | Document PDF preview               |
 | `POST /api/v1/jit/session/:id/seek`          | Token     | JIT session seek                   |
-| `POST /api/v1/drm/widevine/license`          | Token     | Widevine license                   |
 
 #### Admin
 
@@ -565,7 +540,7 @@ docker run -d \
 | `GET /api/v1/admin/system-options` | Admin | ASR/OCR/photo/doc tool options |
 | `GET /api/v1/lyric/task`           | Admin | Lyric recognition tasks        |
 
-> Remaining admin endpoints (users / tasks / scrape / upload / DRM audit / …) require the **Admin** role.
+> User management, tasks, scraping and upload endpoints require the **Admin** role.
 
 ---
 
@@ -573,14 +548,14 @@ docker run -d \
 
 | Area                   | Status          | Description                                                                              |
 | ---------------------- | --------------- | ---------------------------------------------------------------------------------------- |
-| Core vault & playback  | ✅ Baseline     | Movies/TV/anime/music/photos/documents with browsing, playback, DRM encryption           |
+| Core vault & playback  | ✅ Baseline     | Movies/TV/anime/music/photos/documents with browsing, playback and optional local encryption           |
 | Metadata scraping      | ✅ Baseline     | TMDB/TVDB/Douban/Bangumi/OMDb/Fanart + Whisper ASR + cast/crew + person management       |
 | Music module           | ✅ Baseline     | Albums/artists/genres/tracks, global player, ASR lyrics                                  |
 | Photo module           | ✅ Baseline     | Timeline, AI tags, faces/places                                                          |
 | Document module        | ✅ Baseline     | Multi-format ingest, PDF/EPUB/Office reading, progress sync                              |
 | UI i18n                | ✅ Baseline     | Frontend zh-CN/zh-TW/en/ja/ko                                                            |
 | Task manager           | ✅ Baseline     | Unified task control plane, overview/drill-down, batch ops, alignment display            |
-| Ingest orchestration   | ✅ Baseline     | Durable ingest, publication policy v2, resource scheduler, scan coordination             |
+| Ingest orchestration   | ✅ Baseline     | Durable ingest, publication policy v3, resource scheduler, scan coordination             |
 | GPU acceleration       | ✅ Baseline     | NVENC/QSV/AMF/VAAPI hardware transcode detection & config                                |
 | Client bitrate switch  | Planned         | Manual quality/bitrate selection in player                                               |
 | Transcode cache reuse  | Planned         | Reuse prior transcode outputs                                                            |
@@ -589,7 +564,7 @@ docker run -d \
 | Live TV & IPTV         | Planned         | M3U sources, channel grid, EPG                                                           |
 | DLNA & casting         | Planned         | DLNA server, Chromecast discovery                                                        |
 | SyncPlay               | Planned         | Synchronized multi-user playback                                                         |
-| Remote access          | Planned         | Reverse proxy, HTTPS, secure external playback                                           |
+| Remote access | Partial | Reverse proxy sub-paths supported. Configure HTTPS on the proxy. |
 | Advanced search        | Planned         | Full-text index with cast/genre/tag filters                                              |
 | HDR tone mapping       | Planned         | HDR10/DV to SDR conversion                                                               |
 | AI-powered features    | Planned         | Semantic search, smart rename, recommendation copy, library assistant                    |
@@ -605,8 +580,9 @@ docker run -d \
 | Document                                             | Purpose                                |
 | ---------------------------------------------------- | -------------------------------------- |
 | [FUNCTIONAL_TEST.md](./FUNCTIONAL_TEST.md)           | Manual regression checklist            |
+| [v0.1.6](./.release-notes-v0.1.6.md) | Themes, sub-paths, folder permissions, uploads and reliability |
+| [v0.1.5](./.release-notes-v0.1.5.md) | Deployment and publication recovery |
 | [.release-notes-v0.1.4.md](./.release-notes-v0.1.4.md) | Release 0.1.4 notes (what's new)      |
-| [cmd/scheduler/README.md](./cmd/scheduler/README.md) | JIT transcode scheduler design         |
 | [docs/](docs/)                                       | Additional technical documentation     |
 
 ---
@@ -615,17 +591,19 @@ docker run -d \
 
 ### 项目简介
 
-**Vauldy** 是一款家庭数字保险箱 —— 一个自托管、本地加密的媒体库，用于安全存储您的电影、照片、音乐、文档和珍贵回忆。所有数据保留在您自己的硬件上，受到强加密保护。没有云端，没有泄露，没有监控。它就像您家中的防火保险箱，专为重要的数字媒体和记忆而打造。
+**Vauldy** 是面向家庭的自托管媒体库，可集中管理电影、剧集、音乐、照片和文档。媒体文件存放在自己的硬盘或挂载目录中，可按媒体库和文件夹分配访问权限。
 
 Vauldy 以单一二进制文件（内置 Web UI）或 Docker 容器形式发布，可在家庭 NAS、旧电脑、树莓派替代品或您拥有的 VPS 上运行。
+
+**v0.1.6 更新** · 浅色与深色主题、子路径部署、文件夹权限修复、上传与后台任务改进。[查看发布说明](./.release-notes-v0.1.6.md)
 
 
 | 项目     | 说明                                            |
 | ------ | --------------------------------------------- |
-| 后端     | Go 1.25+ · Gin · SQLite · Redis（可选）           |
+| 后端 | Go 1.25.4+ · Gin · SQLite |
 | 前端     | React 19 · TypeScript 6 · Ant Design 6 · Vite 8 |
-| 媒体引擎   | FFmpeg / FFprobe · Shaka Packager             |
-| 加密     | Widevine · FairPlay · PowerDRM · HLS AES-128  |
+| 媒体引擎 | FFmpeg / FFprobe |
+| 存储 | 可选本地加密，支持断点续传 |
 | 任务控制   | 统一任务面 · 资源调度器 · 持久化摄入与发布编排                  |
 | 默认端口   | `8200`                                        |
 | 运行环境   | Windows / Linux / macOS / Docker              |
@@ -647,10 +625,10 @@ Vauldy 以单一二进制文件（内置 Web UI）或 Docker 容器形式发布�
 
 | 理念         | 说明                                          |
 | ---------- | ------------------------------------------- |
-| 🔐 完全本地   | 一切在您的设备上运行，文件绝不离开您的网络。                       |
-| 🛡️ 加密保护   | Widevine、FairPlay、PowerDRM 和 HLS AES-128 保护您的内容。 |
+| 🔐 本地存储 | 媒体文件保存在自己的设备或挂载目录中。 |
+| 🛡️ 目录权限 | 可将用户的访问范围限制在指定文件夹内。 |
 | 👁️ 零遥测     | 无分析、无回传、无追踪。您的数据只属于您。                        |
-| 🧱 支持离线运行  | 初始配置后无需互联网连接即可完整运行。                          |
+| 🧱 离线播放 | 本地播放可离线使用，在线元数据服务需联网。 |
 | 🔑 您掌控密钥   | JWT 认证、OAuth 凭证、库级 ACL —— 由您决定谁能访问什么。         |
 
 
@@ -661,23 +639,42 @@ Vauldy 以单一二进制文件（内置 Web UI）或 Docker 容器形式发布�
 | 功能域      | 核心能力                                                        |
 | -------- | ----------------------------------------------------------- |
 | 🏦 媒体库   | 电影 · 剧集 · 动漫 · 音乐 · 图片 · 文档，多路径多库管理，各类型均有专属浏览/播放或阅读 UI     |
-| 🔐 内容加密  | Widevine · FairPlay · PowerDRM · HLS AES-128，内置许可证服务，AES-CTR 加密断点续传      |
-| ▶️ 安全播放  | 直链 MP4 · HLS/DASH 自适应转码 · JIT 按需切片 · 音乐全局播放器 · 多播放器引擎自动切换 |
+| 🔐 内容加密 | 支持媒体文件和派生资源的本地加密，处理可断点续传 |
+| ▶️ 安全播放  | 直链 MP4 · HLS 自适应转码 · JIT 按需切片 · 音乐全局播放器 · 多播放器引擎自动切换 |
 | 🔍 元数据刮削 | TMDB · TVDB · 豆瓣 · Bangumi · OMDb · AI 大模型兜底 · 演职人员刮削       |
 | 🖼️ 预览图  | 进度条 sprite 缩略图 + WebVTT 时间线，扫描期海报预捕获                   |
 | 📝 字幕    | 内嵌轨提取 · Sidecar 扫描 · PGS 图形 OCR · Whisper ASR · LLM 校对    |
 | 🎵 多音轨   | 音轨预提取，多音轨 HLS master playlist                               |
 | ⚙️ 任务管理器 | 统一任务控制面 · 概览与钻取 · 批量操作 · 任务对齐展示                    |
 | 🛠️ 资源调度器 | 容量预留 · 队列声明 · 准入决策说明 · 老化与库公平                       |
-| 🔄 持久化摄入 | 入队/认领/恢复 · 不可变处理生命周期 · 发布策略 v2 · 扫描协调               |
+| 🔄 持久化摄入 | 入队/认领/恢复 · 不可变处理生命周期 · 发布策略 v3 · 扫描协调               |
 | 👥 访问控制  | 多角色账户 · 库级 ACL · 家长控制（分级+PIN+时段窗口）                           |
 | 🔒 认证令牌  | JWT 会话 · OAuth 客户端凭证 · Bearer / Query Token 双模式              |
-| 🛠️ 扩展   | 单机嵌入 → Docker → 分布式 Redis 集群                                |
+| 🛠️ 部署 | 单机或 Docker，支持反向代理子路径 |
 
 
 ---
 
 ### 快速开始
+
+#### 安装与升级 v0.1.6
+
+[下载社区版](https://github.com/knoxmedia/Vauldy/releases/tag/0.1.6)，按系统和 CPU 架构选择文件，并使用 `SHA256SUMS` 校验。六个平台版本均内嵌网页。Windows 和 Linux 的 AMD64 压缩包包含 FFmpeg 和 FFprobe。使用其他平台的独立程序时，请另行安装并在 `config.yml` 中配置路径。
+
+Linux AMD64 解压后进入 `vauldy` 目录，执行 `./startup.sh` 加载随包提供的动态库。Windows AMD64 解压后运行 `vauldy.exe`。
+
+升级前停止服务，备份 `config.yml`、数据目录以及单独存放的数据库和密钥。替换程序后沿用原配置启动。[查看完整发布说明](./.release-notes-v0.1.6.md)
+
+#### 反向代理子路径
+
+在 `config.yml` 已有的 `server` 节点中设置路径并重启服务。代理转发时请保留前缀。
+
+```yaml
+server:
+  context_path: "/vauldy"
+```
+
+此时访问 `http://localhost:8200/vauldy/`，API 前缀为 `/vauldy/api/v1/`。留空或省略该设置可继续使用根路径。
 
 #### 开发模式
 
@@ -761,7 +758,9 @@ docker run -d \
 
 ### 已实现功能
 
-（参见上方 English 部分 [Implemented Features](#implemented-features) 的完整列表。社区版主要亮点：统一任务管理器（概览/钻取/批量操作）、持久化摄入与发布策略 v2、资源调度器、可配置媒体扩展名、海报预捕获、加密断点续传、硬件加速转码、演职人员与人物管理。）
+v0.1.6 支持浅色与深色主题切换、按媒体库过滤上传文件、删除导入的字幕轨以及在任务管理器中查看歌词识别进度。本版还修复了目录授权用户浏览照片、音乐和剧集的问题，并改进了剧集识别、预览图生成、文档 OCR 和 SQLite 写入冲突时的重试机制。
+
+更多功能请参见 [Implemented Features](#implemented-features)。
 
 ---
 
