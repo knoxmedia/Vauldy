@@ -1,98 +1,164 @@
-name: Publish Docker Image
-
-# Builds a multi-arch (linux/amd64 + linux/arm64) image and pushes it to
-# Docker Hub (knoxmedia/vauldy) so users can `docker pull knoxmedia/vauldy`.
-#
-# Triggers:
-#   - pushing a version tag (e.g. `0.1.5`)  -> pushes :latest + :<version>
-#   - manual run via "workflow_dispatch"    -> pushes :<version> (+ :latest if requested)
-#
-# Required repository secrets (Settings -> Secrets and variables -> Actions):
-#   DOCKERHUB_USERNAME   Docker Hub account name
-#   DOCKERHUB_TOKEN      Docker Hub access token (read-write)
+name: Build and publish Docker image
+run-name: Docker ${{ github.event.release.tag_name || inputs.version }} · ${{ (github.event_name == 'release' || inputs.publish) && 'publish' || 'verify' }}
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       version:
-        description: "Version tag override (default: git describe, e.g. 0.1.5)"
-        required: false
-        default: ""
-      push_latest:
-        description: "Also push the :latest tag"
-        required: false
-        default: true
+        description: "Published GitHub release tag, e.g. 0.1.6"
+        required: true
+        type: string
+      publish:
+        description: "Push the verified image to Docker Hub"
         type: boolean
-  push:
-    tags:
-      - "v*"
-      - "*.*.*"
+        default: false
+      push_latest:
+        description: "Also update latest when publishing a stable release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vauldy-docker-release
+  cancel-in-progress: false
 
 env:
   IMAGE: knoxmedia/vauldy
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.version }}
+  PUBLISH: ${{ github.event_name == 'release' || inputs.publish }}
 
 jobs:
-  publish:
+  image:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    timeout-minutes: 35
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+      - name: Check Docker Hub settings
+        if: env.PUBLISH == 'true'
+        env:
+          USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [[ -z "$USERNAME" || -z "$TOKEN" ]]; then
+            echo "::error::Set DOCKERHUB_USERNAME and DOCKERHUB_TOKEN in Actions secrets. For a build without publishing, run manually with publish disabled."
+            exit 1
+          fi
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+      - name: Prepare verified release binaries
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ github.event_name == 'release' || inputs.push_latest }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+          version="${RELEASE_TAG#v}"
+          info=$(gh release view "$RELEASE_TAG" --json isDraft,isPrerelease)
+          jq -e '.isDraft == false' <<< "$info"
+          revision=$(gh api "repos/$GITHUB_REPOSITORY/commits/$RELEASE_TAG" --jq .sha)
+          gh release download "$RELEASE_TAG" -D downloads -p SHA256SUMS -p vauldy_linux_amd64.tar.gz -p vauldy-linux-arm64
+          (
+            cd downloads
+            for file in vauldy_linux_amd64.tar.gz vauldy-linux-arm64; do
+              awk -v file="$file" '$2 == file {print $1 "  " file}' SHA256SUMS | sha256sum --check --strict
+            done
+          )
+          mkdir -p image/amd64/tools/ffmpeg/bin image/arm64
+          tar -xzf downloads/vauldy_linux_amd64.tar.gz -C downloads
+          install -m755 downloads/vauldy/vauldy image/amd64/knox-media
+          cp -a downloads/vauldy/tools/ffmpeg/bin/. image/amd64/tools/ffmpeg/bin/
+          install -m755 downloads/vauldy-linux-arm64 image/arm64/knox-media
+          cp docker/config.yml image/
+          tags="$IMAGE:$version"
+          if [[ "$LATEST" == true ]] && jq -e '.isPrerelease == false' <<< "$info"; then
+            tags="$tags,$IMAGE:latest"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
 
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Smoke test both platforms
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          REVISION: ${{ steps.release.outputs.revision }}
+        run: |
+          set -euo pipefail
+          for arch in amd64 arm64; do
+            docker buildx build --load --platform "linux/$arch" --build-arg VERSION --build-arg REVISION \
+              -f docker/release.Dockerfile -t "vauldy-test:$arch" image
+            cid=$(docker run -d --platform "linux/$arch" -p 127.0.0.1::8200 "vauldy-test:$arch")
+            trap 'docker logs --tail 40 "$cid"; docker rm -fv "$cid"' EXIT
+            addr=$(docker port "$cid" 8200/tcp)
+            curl -fsS --retry 45 --retry-delay 2 --retry-all-errors "http://$addr/health" | jq -e '.status == "ok"'
+            docker logs "$cid" 2>&1 | grep -F "version=$VERSION commit=$REVISION "
+            docker rm -fv "$cid"
+            trap - EXIT
+          done
+
+      - uses: docker/login-action@v3
+        if: env.PUBLISH == 'true'
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Resolve image metadata
-        id: meta
-        run: |
-          set -eu
-          VERSION="${{ inputs.version }}"
-          if [ -z "$VERSION" ]; then
-            VERSION="$(git describe --tags --always)"
-          fi
-          # Release assets use the bare version without a leading "v".
-          URL_VERSION="${VERSION#v}"
-          BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          TAGS="${{ env.IMAGE }}:${URL_VERSION}"
-          PUSH_LATEST="${{ inputs.push_latest }}"
-          if [ "${{ github.event_name }}" = "push" ]; then
-            PUSH_LATEST="true"
-          fi
-          if [ "$PUSH_LATEST" = "true" ]; then
-            TAGS="${{ env.IMAGE }}:latest,${TAGS}"
-          fi
-          FFMPEG_URL="https://github.com/knoxmedia/Vauldy/releases/download/${URL_VERSION}/vauldy_linux_amd64.tar.gz"
-          echo "version=$URL_VERSION" >> "$GITHUB_OUTPUT"
-          echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
-          echo "build_time=$BUILD_TIME" >> "$GITHUB_OUTPUT"
-          echo "ffmpeg_package_url=$FFMPEG_URL" >> "$GITHUB_OUTPUT"
-          echo "Built with version=$URL_VERSION tags=$TAGS ffmpeg=$FFMPEG_URL"
-
-      - name: Build and push
+      - name: Export multi-platform image
+        id: build
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: image
+          file: docker/release.Dockerfile
           platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          tags: ${{ steps.release.outputs.tags }}
+          outputs: ${{ env.PUBLISH == 'true' && 'type=registry' || 'type=oci,dest=vauldy.oci.tar' }}
+          provenance: false
           build-args: |
-            VERSION=${{ steps.meta.outputs.version }}
-            COMMIT=${{ github.sha }}
-            BUILD_TIME=${{ steps.meta.outputs.build_time }}
-            DIRTY=false
-            ALLOW_DIRTY=false
-            FFMPEG_PACKAGE_URL=${{ steps.meta.outputs.ffmpeg_package_url }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+            VERSION=${{ steps.release.outputs.version }}
+            REVISION=${{ steps.release.outputs.revision }}
+
+      - name: Check published manifests
+        if: env.PUBLISH == 'true'
+        env:
+          TAGS: ${{ steps.release.outputs.tags }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          for tag in ${TAGS//,/ }; do
+            docker buildx imagetools inspect "$tag" --raw > manifest.json
+            docker buildx imagetools inspect "$tag" > details.txt
+            test "$(awk '/^Digest:/ {print $2; exit}' details.txt)" = "$DIGEST"
+            jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]' manifest.json
+          done
+
+      - name: Check offline image index
+        if: env.PUBLISH != 'true'
+        run: |
+          set -euo pipefail
+          tar -xf vauldy.oci.tar index.json blobs
+          index=index.json
+          if jq -e '.manifests | length == 1' index.json; then
+            index="blobs/sha256/$(jq -r '.manifests[0].digest | split(":")[1]' index.json)"
+          fi
+          jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]' "$index"
+          sha256sum vauldy.oci.tar > SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        if: env.PUBLISH != 'true'
+        with:
+          name: vauldy-${{ steps.release.outputs.version }}-oci
+          path: |
+            vauldy.oci.tar
+            SHA256SUMS
+          compression-level: 0
+          retention-days: 14
