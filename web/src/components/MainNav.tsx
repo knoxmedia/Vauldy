@@ -1,3 +1,4 @@
+import { useThemeStore } from "../store/theme";
 import { Button, Input, Menu, Spin } from "antd";
 import type { MenuProps } from "antd";
 import {
@@ -37,6 +38,7 @@ type MainNavProps = {
 };
 
 export default function MainNav({ onNavigate, inlineCollapsed }: MainNavProps) {
+  const themeMode = useThemeStore((s) => s.theme);
   const navigate = useNavigate();
   const loc = useLocation();
   const t = useT();
@@ -144,7 +146,7 @@ export default function MainNav({ onNavigate, inlineCollapsed }: MainNavProps) {
           disabled: true,
           icon: <FolderOpenOutlined />,
           title: t("nav.no_library"),
-          label: <span style={{ color: "#666" }}>{t("nav.no_library")}</span>,
+          label: <span style={{ color: "var(--knox-text-muted)" }}>{t("nav.no_library")}</span>,
         },
       ];
     }
@@ -388,7 +390,7 @@ export default function MainNav({ onNavigate, inlineCollapsed }: MainNavProps) {
             type="text"
             className="app-main-nav-search-icon"
             aria-label={t("nav.search_aria")}
-            icon={<SearchOutlined style={{ color: "#ddd", fontSize: 18 }} />}
+            icon={<SearchOutlined style={{ color: "var(--knox-text-secondary)", fontSize: 18 }} />}
             onClick={() => {
               onNavigate?.();
               navigate("/search");
@@ -397,7 +399,7 @@ export default function MainNav({ onNavigate, inlineCollapsed }: MainNavProps) {
         ) : (
           <Input
             allowClear
-            prefix={<SearchOutlined style={{ color: "#666" }} />}
+            prefix={<SearchOutlined style={{ color: "var(--knox-text-muted)" }} />}
             placeholder={t("nav.search_placeholder")}
             className="app-main-nav-search-input"
             onPressEnter={(e) => {
@@ -418,7 +420,7 @@ export default function MainNav({ onNavigate, inlineCollapsed }: MainNavProps) {
           />
         ) : (
           <Menu
-            theme="dark"
+            theme={themeMode === "dark" ? "dark" : "light"}
             mode="inline"
             inlineCollapsed={false}
             className="app-main-nav-menu"

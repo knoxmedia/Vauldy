@@ -15,8 +15,8 @@ import (
 	"strings"
 	"sync"
 
+	kcrypto "knox-media/internal/crypto"
 	"knox-media/internal/doccover"
-	"knox-media/internal/imagethumb"
 	"knox-media/internal/metadatalib"
 	"knox-media/internal/storage"
 )
@@ -336,14 +336,9 @@ func (h *Handler) photoThumbReady(mediaID int64) bool {
 	if mediaID <= 0 {
 		return false
 	}
-	paths := imagethumb.ResolvedPaths(h.App.DB, h.photoCacheDir(), mediaID)
-	if artworkFileReady(paths.Thumb) {
-		return true
-	}
-	if enc, ok := storage.LookupEncPath(h.App.DB, mediaID, "photo_thumb", "thumb.jpg"); ok {
-		return artworkFileReady(enc)
-	}
-	return false
+	// Prefer the same resolution used by photo APIs: derived asset →
+	// meta_json.photo.thumb_path (generation-scoped) → legacy {id}/thumb.jpg.
+	return h.resolvePhotoVariantFile(mediaID, "thumb") != ""
 }
 
 func (h *Handler) scheduleLibraryPreviewRefreshForMedia(mediaID int64) {
@@ -437,8 +432,12 @@ func (h *Handler) loadCoverImageForCompose(src libraryPreviewSource) (image.Imag
 }
 
 func (h *Handler) loadPhotoThumbForCompose(mediaID int64) (image.Image, error) {
-	if enc, ok := storage.LookupEncPath(h.App.DB, mediaID, "photo_thumb", "thumb.jpg"); ok {
-		seeker, err := storage.OpenDerivedSeeker(h.App.DB, h.KeyVault, mediaID, enc)
+	target := h.resolvePhotoVariantFile(mediaID, "thumb")
+	if target == "" {
+		return nil, os.ErrNotExist
+	}
+	if kcrypto.IsEncFile(target) {
+		seeker, err := storage.OpenDerivedSeeker(h.App.DB, h.KeyVault, mediaID, target)
 		if err != nil {
 			return nil, err
 		}
@@ -446,8 +445,7 @@ func (h *Handler) loadPhotoThumbForCompose(mediaID int64) (image.Image, error) {
 		img, _, err := image.Decode(seeker)
 		return img, err
 	}
-	paths := imagethumb.ResolvedPaths(h.App.DB, h.photoCacheDir(), mediaID)
-	return loadImageFile(paths.Thumb)
+	return loadImageFile(target)
 }
 
 func (h *Handler) loadDocCoverForCompose(mediaID int64) (image.Image, error) {

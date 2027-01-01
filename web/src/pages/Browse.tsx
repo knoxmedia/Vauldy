@@ -37,6 +37,7 @@ import {
   addPlaylistItem,
   createScrapeTasks,
   deleteMedia,
+  documentCoverSrc,
   fetchLibraries,
   fetchMedia,
   isMusicLibraryType,
@@ -1448,7 +1449,15 @@ export default function BrowsePage() {
                         loading="lazy"
                         decoding="async"
                         onError={(e) => {
-                          e.currentTarget.style.display = "none";
+                          const img = e.currentTarget;
+                          // Documents have no video poster; fall back to cover.jpg once.
+                          if (r.file_type === "document" && !img.dataset.coverFallback) {
+                            img.dataset.coverFallback = "1";
+                            img.style.display = "";
+                            img.src = documentCoverSrc(r.id);
+                            return;
+                          }
+                          img.style.display = "none";
                         }}
                       />
                       {!browseBulkPick ? (
@@ -1548,8 +1557,15 @@ export default function BrowsePage() {
                       e.currentTarget.parentElement?.setAttribute("data-cover-loaded", "");
                     }}
                     onError={(ev) => {
-                      ev.currentTarget.style.display = "none";
-                      ev.currentTarget.parentElement?.removeAttribute("data-cover-loaded");
+                      const img = ev.currentTarget;
+                      if (r.file_type === "document" && !img.dataset.coverFallback) {
+                        img.dataset.coverFallback = "1";
+                        img.style.display = "";
+                        img.src = documentCoverSrc(r.id);
+                        return;
+                      }
+                      img.style.display = "none";
+                      img.parentElement?.removeAttribute("data-cover-loaded");
                     }}
                   />
                   {r.completed === 1 ? (

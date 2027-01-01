@@ -1,6 +1,7 @@
 import type { MediaSubtitleRow } from "../api/client";
 import type { SubtitleAppearance } from "./subtitleAppearance";
 import { defaultSubtitleAppearance, normalizeSubtitleAppearance } from "./subtitleAppearance";
+import { withContext } from "./contextPath";
 
 export type PlayerPrefs = {
   auto_select: boolean;
@@ -158,7 +159,7 @@ export function buildTextTrackListWithPrefs(
       id: String(r.id),
       language: r.lang || "und",
       text: `${lang}（${k}）${extra}`,
-      url: `/api/v1/media/${mediaId}/subtitles/${r.id}/vtt?access_token=${encodeURIComponent(token)}`,
+      url: withContext(`/api/v1/media/${mediaId}/subtitles/${r.id}/vtt?access_token=${encodeURIComponent(token)}`),
       isDefault: false,
     };
   });

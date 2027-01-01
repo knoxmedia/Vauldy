@@ -104,15 +104,19 @@ describe("Home poster publication recovery", () => {
     mocks.fetchUserHistory.mockResolvedValue([{
       media_id: 9, file_id: "f9", title: "Continue recovering", file_path: "movie.mkv",
       duration: 100, position: 10, update_at: "now",
+      poster_url: "/metadata/history.jpg", ingest_generation: 1,
     }]);
     mocks.loadRecent.mockImplementation(async (_libs, _sections, _signal, onSection) => {
       onSection("movie", [recent({ ingest_generation: generation })]);
     });
-    const { container } = render(<I18nProvider locale="en"><MemoryRouter><HomePage /></MemoryRouter></I18nProvider>);
-    await screen.findByText("Continue recovering");
-    const historyImg = container.querySelectorAll('img[src="https://cdn.example/old.jpg"]')[0] as HTMLImageElement;
-    fireEvent.error(historyImg);
-    expect(screen.getByText("Continue recovering").closest('[role="button"]')?.querySelector("img")).toBeNull();
+    render(<I18nProvider locale="en"><MemoryRouter><HomePage /></MemoryRouter></I18nProvider>);
+    const card = (await screen.findByText("Continue recovering")).closest('[role="button"]')!;
+    const image = () => card.querySelector("img");
+    expect(image()).toHaveAttribute("src", "/metadata/history.jpg");
+    fireEvent.error(image()!);
+    expect(image()).toHaveAttribute("src", "/api/v1/media/9/poster.jpg?access_token=session");
+    fireEvent.error(image()!);
+    expect(image()).toBeNull();
 
     generation = 2;
     await new Promise((resolve) => window.setTimeout(resolve, 300));
@@ -121,7 +125,7 @@ describe("Home poster publication recovery", () => {
       await Promise.resolve();
     });
 
-    await waitFor(() => expect(screen.getByText("Continue recovering").closest('[role="button"]')?.querySelector("img")).toBeVisible());
+    await waitFor(() => expect(image()).toHaveAttribute("src", "/metadata/history.jpg"));
   });
 
   it("restores Home landscape fallback after generation changes", async () => {

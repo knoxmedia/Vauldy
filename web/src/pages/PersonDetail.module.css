@@ -9,7 +9,7 @@
 }
 
 .back {
-  color: rgba(255, 255, 255, 0.75) !important;
+  color: var(--knox-text-secondary) !important;
   margin-bottom: 12px;
 }
 
@@ -25,7 +25,7 @@
   height: 160px;
   border-radius: 12px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--knox-bg-subtle);
 }
 
 .avatar {
@@ -37,8 +37,8 @@
 .avatarEmpty {
   width: 100%;
   height: 100%;
-  border: 1px dashed rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed var(--knox-border-soft);
+  background: var(--knox-bg-subtle);
 }
 
 .avatarFallback {
@@ -48,7 +48,7 @@
   align-items: center;
   justify-content: center;
   font-size: 48px;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--knox-text-secondary);
 }
 
 .info {
@@ -65,12 +65,12 @@
 }
 
 .name {
-  color: #fff !important;
+  color: var(--knox-text) !important;
   margin-bottom: 4px !important;
 }
 
 .enName {
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--knox-text-secondary);
   margin-bottom: 8px;
 }
 
@@ -83,14 +83,14 @@
 
 .tag {
   background: rgba(237, 109, 0, 0.2);
-  color: #ed6d00;
+  color: var(--knox-accent);
   padding: 2px 10px;
   border-radius: 999px;
   font-size: 12px;
 }
 
 .metaLine {
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--knox-text-secondary);
   font-size: 14px;
 }
 
@@ -99,11 +99,11 @@
 }
 
 .section :global(.ant-typography) {
-  color: #fff !important;
+  color: var(--knox-text) !important;
 }
 
 .bio {
-  color: rgba(255, 255, 255, 0.75) !important;
+  color: var(--knox-text-secondary) !important;
   white-space: pre-wrap;
 }
 
@@ -127,7 +127,7 @@
   object-fit: cover;
   margin: 0 auto 6px;
   display: block;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--knox-bg-subtle);
 }
 
 .collabAvatarEmpty {
@@ -135,12 +135,12 @@
   height: 72px;
   border-radius: 50%;
   margin: 0 auto 6px;
-  border: 1px dashed rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed var(--knox-border-soft);
+  background: var(--knox-bg-subtle);
 }
 
 .collabName {
-  color: #fff;
+  color: var(--knox-text);
   font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -148,16 +148,16 @@
 }
 
 .collabCount {
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
   font-size: 11px;
 }
 
 .tabs :global(.ant-tabs-tab) {
-  color: rgba(255, 255, 255, 0.55) !important;
+  color: var(--knox-text-secondary) !important;
 }
 
 .tabs :global(.ant-tabs-tab-active .ant-tabs-tab-btn) {
-  color: #ed6d00 !important;
+  color: var(--knox-accent) !important;
 }
 
 .workGrid {
@@ -175,12 +175,12 @@
   aspect-ratio: 2/3;
   object-fit: cover;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--knox-bg-subtle);
   margin-bottom: 6px;
 }
 
 .workTitle {
-  color: #fff;
+  color: var(--knox-text);
   font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -188,7 +188,7 @@
 }
 
 .workMeta {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--knox-text-secondary);
   font-size: 12px;
 }
 

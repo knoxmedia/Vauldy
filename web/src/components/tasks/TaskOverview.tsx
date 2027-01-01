@@ -62,7 +62,7 @@ export function TaskOverview({ onDrillDownType, onSelectTask }: TaskOverviewProp
   }
 
   if (!data) {
-    return <div style={{ padding: 40, textAlign: "center", color: "#888" }}>{t("tasks.control.overview_loading")}</div>;
+    return <div style={{ padding: 40, textAlign: "center", color: "var(--knox-text-muted)" }}>{t("tasks.control.overview_loading")}</div>;
   }
 
   const sectionColumns: ColumnsType<ProjectionRow> = [
@@ -89,11 +89,11 @@ export function TaskOverview({ onDrillDownType, onSelectTask }: TaskOverviewProp
       render: (_: unknown, r: ProjectionRow) =>
         r.media_id ? (
           <span style={{ fontSize: 12 }}>
-            <span style={{ color: "#888", fontFamily: "monospace" }}>#{r.media_id}</span>
-            {r.media_title && <span style={{ marginLeft: 6, color: "#d9d9d9" }}>{r.media_title}</span>}
+            <span style={{ color: "var(--knox-text-muted)", fontFamily: "monospace" }}>#{r.media_id}</span>
+            {r.media_title && <span style={{ marginLeft: 6, color: "var(--knox-text)" }}>{r.media_title}</span>}
           </span>
         ) : (
-          <span style={{ color: "#555" }}>-</span>
+          <span style={{ color: "var(--knox-text-muted)" }}>-</span>
         ),
     },
     {
@@ -108,7 +108,7 @@ export function TaskOverview({ onDrillDownType, onSelectTask }: TaskOverviewProp
       key: "info",
       ellipsis: true,
       render: (_: unknown, r: ProjectionRow) => (
-        <span style={{ color: "#888", fontSize: 12 }}>
+        <span style={{ color: "var(--knox-text-muted)", fontSize: 12 }}>
           {r.terminal_reason || `Gen ${r.generation} · Retry ${r.retry_round} · ${r.attempt}/${r.max_attempts}`}
         </span>
       ),
@@ -118,7 +118,7 @@ export function TaskOverview({ onDrillDownType, onSelectTask }: TaskOverviewProp
       dataIndex: "updated_at",
       key: "updated_at",
       width: 160,
-      render: (v: string) => <span style={{ color: "#888", fontSize: 12 }}>{v ? new Date(v).toLocaleString() : "-"}</span>,
+      render: (v: string) => <span style={{ color: "var(--knox-text-muted)", fontSize: 12 }}>{v ? new Date(v).toLocaleString() : "-"}</span>,
     },
   ];
 
@@ -155,7 +155,7 @@ export function TaskOverview({ onDrillDownType, onSelectTask }: TaskOverviewProp
             <Col xs={12} sm={8} md={4} key={k}>
               <Card size="small">
                 <Statistic
-                  title={<span style={{ color: "#888", fontSize: 12 }}>{t(`tasks.control.status_${k}`)}</span>}
+                  title={<span style={{ color: "var(--knox-text-muted)", fontSize: 12 }}>{t(`tasks.control.status_${k}`)}</span>}
                   value={data.status_counts[k as keyof typeof data.status_counts] ?? 0}
                   styles={{ content: { color: c, fontSize: 24, fontWeight: 700 } }}
                 />

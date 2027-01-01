@@ -60,11 +60,12 @@ func (h *Handler) ListPhotoCategories(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid library id"})
 		return
 	}
-	if !h.requirePhotoAggregateAccess(c, libraryID) {
+	folders, ok := h.photoAggregateReadFolders(c, libraryID)
+	if !ok {
 		return
 	}
-	rows, err := h.App.DB.Query(`
-		SELECT COALESCE(json_extract(meta_json, '$.photo.tags'), '[]')
+	rows, err := h.App.DB.QueryContext(c.Request.Context(), `
+		SELECT COALESCE(file_path, ''), COALESCE(json_extract(meta_json, '$.photo.tags'), '[]')
 		FROM media
 		WHERE library_id = ? AND file_type = 'image' AND status = 'active'
 	`, libraryID)
@@ -77,8 +78,12 @@ func (h *Handler) ListPhotoCategories(c *gin.Context) {
 	counts := map[string]int64{} // keyed by category id
 	var total int64
 	for rows.Next() {
+		var filePath string
 		var raw sql.NullString
-		if rows.Scan(&raw) != nil {
+		if rows.Scan(&filePath, &raw) != nil {
+			continue
+		}
+		if !folderAllowsMedia(folders, filePath) {
 			continue
 		}
 		total++
@@ -89,6 +94,10 @@ func (h *Handler) ListPhotoCategories(c *gin.Context) {
 			}
 			counts[id]++
 		}
+	}
+	if err := rows.Err(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
 	}
 
 	type cat struct {
@@ -135,10 +144,16 @@ func (h *Handler) PhotoClassifyProgress(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid library id"})
 		return
 	}
-	if !h.requirePhotoAggregateAccess(c, libraryID) {
+	folders, ok := h.photoAggregateReadFolders(c, libraryID)
+	if !ok {
 		return
 	}
-	total, classified, pending, err := h.PhotoClassifyWorker.LibraryProgress(libraryID)
+	var total, classified, pending int64
+	if len(folders) == 0 {
+		total, classified, pending, err = h.PhotoClassifyWorker.LibraryProgress(libraryID)
+	} else {
+		total, classified, pending, err = h.photoClassifyProgressInFolders(c.Request.Context(), libraryID, folders)
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -149,6 +164,41 @@ func (h *Handler) PhotoClassifyProgress(c *gin.Context) {
 		"pending":    pending,
 		"percent":    progressPercent(classified, total),
 	})
+}
+
+func (h *Handler) photoClassifyProgressInFolders(ctx context.Context, libraryID int64, folders []string) (total, classified, pending int64, err error) {
+	rows, err := h.App.DB.QueryContext(ctx, `
+		SELECT COALESCE(m.file_path, ''),
+		       CASE WHEN COALESCE(json_array_length(json_extract(m.meta_json, '$.photo.tags')), 0) > 0 THEN 1 ELSE 0 END,
+		       COALESCE(t.status, '')
+		FROM media m
+		LEFT JOIN photo_classify_task t ON t.media_id = m.id
+		WHERE m.library_id = ? AND m.file_type = 'image' AND m.status = 'active'
+	`, libraryID)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var filePath, status string
+		var tagged int
+		if err = rows.Scan(&filePath, &tagged, &status); err != nil {
+			return 0, 0, 0, err
+		}
+		if !folderAllowsMedia(folders, filePath) {
+			continue
+		}
+		total++
+		if tagged > 0 {
+			classified++
+		}
+		switch status {
+		case "pending", "running", "failed":
+			pending++
+		}
+	}
+	err = rows.Err()
+	return
 }
 
 func progressPercent(done, total int64) int {

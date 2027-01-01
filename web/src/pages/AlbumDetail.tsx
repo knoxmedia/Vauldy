@@ -184,7 +184,7 @@ export default function AlbumDetailPage() {
         type="text"
         icon={<ArrowLeftOutlined />}
         onClick={() => nav(`/browse?library_id=${album.library_id}`)}
-        style={{ color: "rgba(255,255,255,0.65)", marginBottom: 16 }}
+        style={{ color: "var(--knox-text-secondary)", marginBottom: 16 }}
       >
         {t("pages.album_detail.back_to_library")}
       </Button>
@@ -209,7 +209,7 @@ export default function AlbumDetailPage() {
             {t("pages.album_detail.kind_album")}
           </Typography.Text>
           <div className={musicStyles.albumHeroMain}>
-            <Typography.Title level={2} style={{ color: "#fff", margin: 0 }}>
+            <Typography.Title level={2} style={{ color: "var(--knox-text)", margin: 0 }}>
               {album.title}
             </Typography.Title>
             <Typography.Title level={4} className={md.subtitle} style={{ marginTop: 0 }}>
@@ -234,7 +234,7 @@ export default function AlbumDetailPage() {
             </div>
             <div style={{ marginTop: 4 }}>
               {[1, 2, 3, 4, 5].map((n) => (
-                <StarOutlined key={n} style={{ color: "rgba(255,255,255,0.25)", marginRight: 4 }} />
+                <StarOutlined key={n} style={{ color: "var(--knox-text-muted)", marginRight: 4 }} />
               ))}
             </div>
             <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
@@ -248,13 +248,13 @@ export default function AlbumDetailPage() {
               >
                 {t("pages.album_detail.play")}
               </Button>
-              <Button type="text" icon={<MoreOutlined />} style={{ color: "rgba(255,255,255,0.65)" }} aria-label={t("pages.album_detail.more_aria")} />
+              <Button type="text" icon={<MoreOutlined />} style={{ color: "var(--knox-text-secondary)" }} aria-label={t("pages.album_detail.more_aria")} />
             </div>
           </div>
         </div>
       </div>
 
-      <Typography.Title level={5} style={{ color: "#fff", margin: "24px 0 12px" }}>
+      <Typography.Title level={5} style={{ color: "var(--knox-text)", margin: "24px 0 12px" }}>
         {t("pages.album_detail.tracks_count", { count: tracks.length })}
       </Typography.Title>
 

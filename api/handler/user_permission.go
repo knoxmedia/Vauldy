@@ -134,59 +134,93 @@ func loadUserPermissionProfileFrom(ctx context.Context, q permissionQueryer, use
 }
 
 func (h *Handler) requireSpecializedAggregateAccess(c *gin.Context, libraryID int64) bool {
-	if h == nil || h.App == nil || libraryID <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid library"})
+	folders, ok := h.specializedAggregateReadFolders(c, libraryID)
+	if !ok {
 		return false
 	}
-	uid := middleware.UserID(c)
-	if uid <= 0 {
-		return true
-	}
-	profile, err := h.loadUserPermissionProfileContext(c.Request.Context(), uid)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return false
-	}
-	if !strings.EqualFold(profile.LibraryScope, "selected") {
-		return true
-	}
-	if _, ok := profile.AllowedLibraryIDs[libraryID]; !ok {
-		c.JSON(http.StatusForbidden, gin.H{"error": "library access denied"})
-		return false
-	}
-	if len(profile.AllowedLibraryFolders[libraryID]) > 0 {
+	if len(folders) > 0 {
 		c.JSON(http.StatusForbidden, gin.H{"error": "folder-scoped media aggregate unavailable"})
 		return false
 	}
 	return true
 }
 
-func (h *Handler) requirePhotoAggregateAccess(c *gin.Context, libraryID int64) bool {
+// specializedAggregateReadFolders authorizes a music or TV aggregate read.
+// A nil folder list means the whole library is visible. A non-empty list must
+// be applied with pathMatchesAnyFolder so other folders stay hidden.
+func (h *Handler) specializedAggregateReadFolders(c *gin.Context, libraryID int64) ([]string, bool) {
 	if h == nil || h.App == nil || libraryID <= 0 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid library"})
-		return false
+		return nil, false
 	}
 	uid := middleware.UserID(c)
 	if uid <= 0 {
-		return true
+		return nil, true
 	}
-	profile, err := h.loadUserPermissionProfile(uid)
+	profile, err := h.loadUserPermissionProfileContext(c.Request.Context(), uid)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return false
+		return nil, false
 	}
 	if !strings.EqualFold(profile.LibraryScope, "selected") {
-		return true
+		return nil, true
 	}
 	if _, ok := profile.AllowedLibraryIDs[libraryID]; !ok {
 		c.JSON(http.StatusForbidden, gin.H{"error": "library access denied"})
+		return nil, false
+	}
+	folders := profile.AllowedLibraryFolders[libraryID]
+	if len(folders) == 0 {
+		return nil, true
+	}
+	return append([]string(nil), folders...), true
+}
+
+func (h *Handler) requirePhotoAggregateAccess(c *gin.Context, libraryID int64) bool {
+	folders, ok := h.photoAggregateReadFolders(c, libraryID)
+	if !ok {
 		return false
 	}
-	if len(profile.AllowedLibraryFolders[libraryID]) > 0 {
+	if len(folders) > 0 {
 		c.JSON(http.StatusForbidden, gin.H{"error": "folder-scoped photo aggregate unavailable"})
 		return false
 	}
 	return true
+}
+
+// photoAggregateReadFolders authorizes a photo aggregate read.
+// A nil folder list means the whole library is visible. A non-empty list must be
+// applied with pathMatchesAnyFolder so other folders in the same library stay hidden.
+func (h *Handler) photoAggregateReadFolders(c *gin.Context, libraryID int64) ([]string, bool) {
+	if h == nil || h.App == nil || libraryID <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid library"})
+		return nil, false
+	}
+	uid := middleware.UserID(c)
+	if uid <= 0 {
+		return nil, true
+	}
+	profile, err := h.loadUserPermissionProfile(uid)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return nil, false
+	}
+	if !strings.EqualFold(profile.LibraryScope, "selected") {
+		return nil, true
+	}
+	if _, ok := profile.AllowedLibraryIDs[libraryID]; !ok {
+		c.JSON(http.StatusForbidden, gin.H{"error": "library access denied"})
+		return nil, false
+	}
+	folders := profile.AllowedLibraryFolders[libraryID]
+	if len(folders) == 0 {
+		return nil, true
+	}
+	return append([]string(nil), folders...), true
+}
+
+func folderAllowsMedia(folders []string, filePath string) bool {
+	return len(folders) == 0 || pathMatchesAnyFolder(filePath, folders)
 }
 
 func (h *Handler) requireMediaAccess(c *gin.Context, mediaID int64, needPlay bool) (int64, bool) {

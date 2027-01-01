@@ -45,6 +45,9 @@ var (
 	// EP01 / E01 / 01 (仅当位于剧集文件夹内时使用)
 	episodeOnlyRE = regexp.MustCompile(`(?i)(?:^|[\s._\-(\[])E(?:P(?:isode)?)?\s*0*(\d{1,4})(?:[\s._\-)\]]|$)`)
 	numericOnlyRE = regexp.MustCompile(`^0*(\d{1,4})$`)
+	// 01.1080p.HD国语中字无水印[...].mkv / 01 - 标题：剧集文件夹内以 1–3 位数字 + 分隔符开头。
+	// 数字限制 1–3 位可避开年份开头（如 1917.2019.1080p.mkv 的 4 位前缀不会命中）。
+	leadingEpisodeRE = regexp.MustCompile(`^0*(\d{1,3})[\s._\-(\[]+\S`)
 )
 
 // IsTVLibraryType reports whether the library type should use TV episode parsing.
@@ -140,6 +143,12 @@ func parseSeasonEpisode(baseName, fullPath, showFolder string) (season, episode 
 	// 同目录下纯数字命名：01 / 001（需有效剧集文件夹）
 	if m := numericOnlyRE.FindStringSubmatch(strings.TrimSpace(baseName)); len(m) >= 2 {
 		if ep, err := strconv.Atoi(m[1]); err == nil && ep > 0 && isValidShowFolder(showFolder) {
+			return seasonFromShowFolder(showFolder), ep, "", true
+		}
+	}
+	// 数字开头 + 分隔符：01.1080p.xxx.mkv / 01 - 标题.mkv（需有效剧集文件夹）
+	if m := leadingEpisodeRE.FindStringSubmatch(strings.TrimSpace(baseName)); len(m) >= 2 {
+		if ep, err := strconv.Atoi(m[1]); err == nil && ep > 0 && ep <= 999 && isValidShowFolder(showFolder) {
 			return seasonFromShowFolder(showFolder), ep, "", true
 		}
 	}
@@ -258,6 +267,11 @@ func ParseLooseEpisodeNumber(baseName, showFolder string) (int, bool) {
 	}
 	if m := numericOnlyRE.FindStringSubmatch(baseName); len(m) >= 2 {
 		if ep, err := strconv.Atoi(m[1]); err == nil && ep > 0 {
+			return ep, true
+		}
+	}
+	if m := leadingEpisodeRE.FindStringSubmatch(baseName); len(m) >= 2 {
+		if ep, err := strconv.Atoi(m[1]); err == nil && ep > 0 && ep <= 999 {
 			return ep, true
 		}
 	}

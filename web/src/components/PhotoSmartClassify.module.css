@@ -6,7 +6,7 @@
   margin: 0 0 12px;
   font-size: 16px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--knox-text);
 }
 
 .row {
@@ -51,8 +51,8 @@
   height: 120px;
   border-radius: 10px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--knox-bg-subtle);
+  border: 1px solid var(--knox-border);
 }
 
 .cover img {
@@ -77,14 +77,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--knox-text-muted);
   font-size: 28px;
 }
 
 .tileLabel {
   margin-top: 8px;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--knox-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -93,12 +93,12 @@
 .tileCount {
   margin-top: 2px;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
 }
 
 .emptyHint {
   padding: 16px 0;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
   font-size: 13px;
 }
 

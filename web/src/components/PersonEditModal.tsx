@@ -226,10 +226,10 @@ export default function PersonEditModal({
                 width: AVATAR_PREVIEW_SIZE,
                 height: AVATAR_PREVIEW_SIZE,
                 padding: 0,
-                border: "1px solid rgba(255,255,255,0.12)",
+                border: "1px solid var(--knox-border-soft)",
                 borderRadius: 8,
                 overflow: "hidden",
-                background: "rgba(255,255,255,0.06)",
+                background: "var(--knox-bg-subtle)",
                 cursor: avatarUploading ? "wait" : "pointer",
               }}
             >
@@ -240,7 +240,7 @@ export default function PersonEditModal({
               ) : avatarSrc ? (
                 <img src={avatarSrc} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
               ) : (
-                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%", color: "rgba(255,255,255,0.45)" }}>
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%", color: "var(--knox-text-muted)" }}>
                   <CameraOutlined style={{ fontSize: 36 }} />
                 </span>
               )}

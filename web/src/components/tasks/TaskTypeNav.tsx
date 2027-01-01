@@ -99,7 +99,7 @@ export function TaskTypeNav({ registry, activeType, onSelect, typeCounts }: Task
         display: "flex",
         overflowX: "auto",
         gap: 0,
-        borderBottom: "1px solid #303030",
+        borderBottom: "1px solid var(--knox-border-strong)",
         marginBottom: 16,
       }}
     >
@@ -121,7 +121,7 @@ export function TaskTypeNav({ registry, activeType, onSelect, typeCounts }: Task
               border: "none",
               borderBottom: isActive ? "2px solid #1677ff" : "2px solid transparent",
               background: "transparent",
-              color: isActive ? "#1677ff" : tab.available ? "#d9d9d9" : "#666",
+              color: isActive ? "#1677ff" : tab.available ? "var(--knox-text)" : "var(--knox-text-muted)",
               cursor: tab.available ? "pointer" : "not-allowed",
               fontSize: 14,
               fontFamily: "inherit",

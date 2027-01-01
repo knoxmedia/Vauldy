@@ -1,4 +1,6 @@
 server:
+  # Optional reverse proxy sub-path, e.g. /vauldy
+  context_path: ""
   host: "0.0.0.0"
   port: 8200
   mode: "release"

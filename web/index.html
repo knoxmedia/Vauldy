@@ -6,6 +6,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="Permissions-Policy" content="autoplay=(self), fullscreen=(self), picture-in-picture=(self)" />
     <title>Vauldy</title>
+    <script>
+      // Restore the persisted light/dark choice before first paint to avoid a flash.
+      (function () {
+        try {
+          var t = localStorage.getItem("knox-media-theme");
+          if (t !== "light" && t !== "dark") t = "dark";
+          document.documentElement.dataset.theme = t;
+          document.documentElement.style.colorScheme = t;
+        } catch (e) {
+          document.documentElement.dataset.theme = "dark";
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

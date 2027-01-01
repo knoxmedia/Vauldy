@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 )
@@ -231,4 +232,34 @@ func IsDocumentExtension(name string) bool {
 	defer mu.RUnlock()
 	_, ok := docExts[ext]
 	return ok
+}
+
+// ExtensionLists is a snapshot of the currently active per-category extensions.
+type ExtensionLists struct {
+	Video    []string `json:"video"`
+	Audio    []string `json:"audio"`
+	Image    []string `json:"image"`
+	Document []string `json:"document"`
+}
+
+// ActiveExtensionLists returns sorted copies of the active extension maps
+// (after any Configure overrides). Callers may mutate the returned slices.
+func ActiveExtensionLists() ExtensionLists {
+	mu.RLock()
+	defer mu.RUnlock()
+	return ExtensionLists{
+		Video:    sortedExts(videoExts),
+		Audio:    sortedExts(audioExts),
+		Image:    sortedExts(imageExts),
+		Document: sortedExts(docExts),
+	}
+}
+
+func sortedExts(m map[string]struct{}) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
 }

@@ -15,7 +15,7 @@ import (
 	"knox-media/internal/metadatalib"
 )
 
-func NewEngine(cfg *config.Config, application *app.App, deps handler.Dependencies) *gin.Engine {
+func NewEngine(cfg *config.Config, application *app.App, deps handler.Dependencies) http.Handler {
 	if deps.ServerContext == nil || deps.Background == nil {
 		panic("api: ServerContext and Background dependencies are required")
 	}
@@ -255,6 +255,7 @@ func NewEngine(cfg *config.Config, application *app.App, deps handler.Dependenci
 			adm.GET("/media/:id/subtitles/:sid/cues", h.GetSubtitleCues)
 			adm.PUT("/media/:id/subtitles/:sid/cues", h.SaveSubtitleCues)
 			adm.POST("/media/:id/subtitles/import", h.ImportSubtitle)
+			adm.DELETE("/media/:id/subtitles/:sid", h.DeleteSubtitle)
 			adm.PUT("/media/:id/lyrics", h.SaveMediaLyrics)
 			adm.POST("/media/:id/lyrics/import", h.ImportMediaLyrics)
 			adm.POST("/media/:id/lyrics/recognize", h.EnqueueLyricRecognition)
@@ -300,6 +301,7 @@ func NewEngine(cfg *config.Config, application *app.App, deps handler.Dependenci
 			adm.POST("/upload/image", h.UploadImage)
 			adm.POST("/upload/chunk", h.UploadChunk)
 			adm.POST("/upload/merge", h.UploadMerge)
+			adm.GET("/upload/extensions", h.GetUploadExtensions)
 
 			adm.POST("/transcode/async", h.TranscodeAsync)
 			adm.GET("/transcode/task", h.ListTranscodeTasks)
@@ -411,7 +413,7 @@ func NewEngine(cfg *config.Config, application *app.App, deps handler.Dependenci
 		}
 	}
 
-	mountWebFrontend(r, webBundle)
+	mountWebFrontend(r, webBundle, cfg.NormalizedContextPath())
 
-	return r
+	return wrapContextPath(r, cfg.NormalizedContextPath())
 }

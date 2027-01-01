@@ -361,7 +361,7 @@ func main() {
 			_, reconcileErr := publication.ReplaceActiveV1Runs(ctx, db, publicationPlanner)
 			return reconcileErr
 		},
-		ValidateAggregateV2: func(ctx context.Context) error { return publication.ValidateAggregateCurrentV2(ctx, db) },
+		ValidateAggregateV2: func(ctx context.Context) error { return publication.ValidateAggregateCurrentPolicy(ctx, db, executableAdapters) },
 		StartClaimers: func() {
 			go func() {
 				err := dispatcher.Start(serverCtx) // 开始认领并执行入库后任务
@@ -734,6 +734,7 @@ func buildTaskControl(db *sql.DB, dispatcher *postingest.Dispatcher, coordinator
 	projection.RegisterAdapter(taskcontrol.NewTranscodeAdapter(db))
 	projection.RegisterAdapter(taskcontrol.NewScrapeAdapter(db))
 	projection.RegisterAdapter(taskcontrol.NewScanAdapter(db))
+	projection.RegisterAdapter(taskcontrol.NewLyricTaskAdapter(db))
 	stream := taskcontrol.NewStreamBroker(db, projection, taskcontrol.StreamBrokerConfig{})
 	control := handler.NewTaskControl(db, registry, projection, stream)
 	projection.SetActionResolver(control.Mutations.AllowedActions)

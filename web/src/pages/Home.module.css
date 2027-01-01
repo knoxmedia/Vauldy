@@ -1,6 +1,6 @@
 .page {
   padding: 24px 0 48px;
-  background: #000;
+  background: var(--knox-bg);
   min-height: calc(100vh - 64px);
 }
 
@@ -19,17 +19,17 @@
   margin: 0 !important;
   font-size: 1.35em !important;
   font-weight: 600 !important;
-  color: #fff !important;
+  color: var(--knox-text) !important;
   letter-spacing: 0.02em;
 }
 
 .more {
-  color: #00a4dc;
+  color: var(--knox-accent-link);
   font-size: 14px;
 }
 
 .more:hover {
-  color: #4cc3e0;
+  color: var(--knox-accent-link);
 }
 
 .rowScroll {
@@ -63,7 +63,7 @@
   z-index: 3;
   width: 34px;
   height: 34px;
-  border: 1px solid #2e2e2e;
+  border: 1px solid var(--knox-border-strong);
   border-radius: 17px;
   background: rgba(0, 0, 0, 0.62);
   color: #fff;
@@ -72,7 +72,7 @@
 
 .carouselArrow:hover {
   background: rgba(0, 164, 220, 0.3);
-  border-color: #00a4dc;
+  border-color: var(--knox-accent-link);
 }
 
 .carouselArrowLeft {
@@ -128,8 +128,8 @@
   aspect-ratio: 960 / 500;
   border-radius: 4px;
   overflow: hidden;
-  background: #121216;
-  border: 1px solid #222;
+  background: var(--knox-bg-tint);
+  border: 1px solid var(--knox-border);
 }
 
 .libPreviewImg {
@@ -149,7 +149,7 @@
   text-align: center;
   font-size: 15px;
   font-weight: 600;
-  color: #eee;
+  color: var(--knox-text);
   line-height: 1.3;
   padding: 0 4px;
   overflow: hidden;
@@ -161,7 +161,7 @@
   margin-top: 4px;
   text-align: center;
   font-size: 12px;
-  color: #888;
+  color: var(--knox-text-muted);
   padding: 0 4px 2px;
 }
 
@@ -236,7 +236,7 @@
 .libMeta {
   margin-top: 6px;
   font-size: 13px;
-  color: #aaa;
+  color: var(--knox-text-muted);
 }
 
 /* 横向 16:9 继续观看（悬停遮罩与电影卡角标一致） */
@@ -250,8 +250,8 @@
   border-radius: 6px;
   overflow: visible;
   position: relative;
-  background: #1a1a1a;
-  border: 1px solid #222;
+  background: var(--knox-bg-subtle);
+  border: 1px solid var(--knox-border);
   cursor: pointer;
   text-decoration: none;
   color: inherit;
@@ -261,7 +261,7 @@
 .thumb169Box {
   --poster-movie-ring: 2px;
   aspect-ratio: 16 / 9;
-  background: linear-gradient(135deg, #2a2a3a 0%, #1a1a24 100%);
+  background: linear-gradient(135deg, var(--knox-bg-tint-strong) 0%, var(--knox-bg-tint) 100%);
   position: relative;
   overflow: visible;
   border-radius: 6px 6px 0 0;
@@ -282,7 +282,7 @@
 .thumb169:hover .thumb169Box::after,
 .thumb169:focus-within .thumb169Box::after,
 .thumb169Selected .thumb169Box::after {
-  border-color: #ed6d00;
+  border-color: var(--knox-accent);
 }
 
 .thumb169Overlay {
@@ -325,6 +325,18 @@
   border-color: transparent;
 }
 
+.historyPlaceholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--knox-text-muted);
+  font-size: 13px;
+}
+
 .thumb169Cover {
   position: absolute;
   inset: 0;
@@ -345,13 +357,13 @@
 
 .progressFill {
   height: 100%;
-  background: #00a4dc;
+  background: var(--knox-accent-link);
   transition: width 0.2s ease;
 }
 
 .thumb169Cap {
   padding: 10px 8px 12px;
-  background: #0a0a0a;
+  background: var(--knox-bg-header);
   min-width: 0;
   overflow: hidden;
   cursor: pointer;
@@ -359,7 +371,7 @@
 
 .thumb169Title {
   font-size: 13px;
-  color: #e6edf3;
+  color: var(--knox-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -369,7 +381,7 @@
 
 .thumb169Sub {
   font-size: 12px;
-  color: #888;
+  color: var(--knox-text-muted);
   margin-top: 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -392,8 +404,8 @@
   scroll-snap-align: start;
   border-radius: 6px;
   overflow: hidden;
-  background: #1a1a1a;
-  border: 1px solid #222;
+  background: var(--knox-bg-subtle);
+  border: 1px solid var(--knox-border);
   cursor: pointer;
   text-decoration: none;
   color: inherit;
@@ -414,7 +426,7 @@
 .posterBox {
   position: relative;
   aspect-ratio: 2 / 3;
-  background: linear-gradient(160deg, #3a3a4a 0%, #1e1e28 100%);
+  background: linear-gradient(160deg, var(--knox-bg-tint-strong) 0%, var(--knox-bg-tint) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -440,13 +452,13 @@
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  color: #8b94a8;
+  color: var(--knox-text-muted);
   font-size: 22px;
 }
 
 .posterEmpty span {
   font-size: 12px;
-  color: #b7bfcd;
+  color: var(--knox-text-secondary);
 }
 
 .posterPlayBtn {
@@ -485,12 +497,12 @@
 
 .posterCap {
   padding: 8px 6px 10px;
-  background: #0a0a0a;
+  background: var(--knox-bg-header);
 }
 
 .posterTitle {
   font-size: 12px;
-  color: #ddd;
+  color: var(--knox-text);
   line-height: 1.35;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -511,7 +523,7 @@
   display: flex;
   flex-direction: column;
   align-self: flex-start;
-  background: #000;
+  background: var(--knox-bg);
   overflow: visible;
   border: none;
 }
@@ -536,7 +548,7 @@
   height: 210px;
   aspect-ratio: auto;
   box-sizing: border-box;
-  background: #000;
+  background: var(--knox-bg);
   border-radius: 4px;
   overflow: visible;
 }
@@ -551,7 +563,7 @@
   flex: 0 0 auto;
   height: auto;
   aspect-ratio: 1 / 1;
-  background: #1a1a24;
+  background: var(--knox-bg-tint);
 }
 
 .posterMusicPlaceholderIcon {
@@ -561,7 +573,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.22);
+  color: var(--knox-text-muted);
   pointer-events: none;
 }
 
@@ -586,7 +598,7 @@
 .posterBoxMovie:hover::after,
 .thumbPosterMovie:focus-within .posterBoxMovie::after,
 .thumbPosterMovieSelected .posterBoxMovie::after {
-  border-color: #ed6d00;
+  border-color: var(--knox-accent);
 }
 
 /* 电影海报：铺满海报格（与黄框 ::after 之间无额外边距），contain 仅保留必要黑边 */
@@ -615,7 +627,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #4a4f5c;
+  color: var(--knox-text-muted);
   font-size: 28px;
   pointer-events: none;
 }
@@ -625,7 +637,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: #1a1a1a;
+  background: var(--knox-bg-subtle);
   pointer-events: none;
 }
 
@@ -668,8 +680,8 @@
 }
 
 .posterOverlayIconBtn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: var(--knox-bg-active);
+  color: var(--knox-text);
 }
 
 /* 与详情页相关视频 .relatedOverlaySelect 一致 */
@@ -739,8 +751,8 @@
 }
 
 .posterPlayFab:hover {
-  background: #ed6d00;
-  border-color: #ed6d00;
+  background: var(--knox-accent);
+  border-color: var(--knox-accent);
   color: #141414;
   transform: scale(1.04);
 }
@@ -750,14 +762,14 @@
   box-sizing: border-box;
   width: 100%;
   padding: 8px 6px 10px;
-  background: #000;
+  background: var(--knox-bg);
   cursor: pointer;
 }
 
 .posterTitleOneLine {
   font-size: 13px;
   font-weight: 400;
-  color: #e8eaed;
+  color: var(--knox-text);
   line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
@@ -766,13 +778,13 @@
 
 .posterYearLine {
   font-size: 12px;
-  color: #8b9099;
+  color: var(--knox-text-muted);
   margin-top: 4px;
   line-height: 1.3;
 }
 
 .emptyHint {
-  color: #666;
+  color: var(--knox-text-muted);
   font-size: 14px;
   padding: 24px 0;
 }
@@ -789,8 +801,8 @@
   flex-wrap: wrap;
   gap: 10px 16px;
   padding: 8px 16px;
-  background: rgba(10, 10, 14, 0.96);
-  border: 1px solid #ed6d00;
+  background: var(--knox-bg-elevated);
+  border: 1px solid var(--knox-accent);
   border-radius: 8px;
   box-shadow: 0 10px 36px rgba(0, 0, 0, 0.55);
   transition: opacity 0.12s ease;
@@ -805,13 +817,13 @@
 
 .homeShelfBulkOrangeMark {
   font-size: 16px;
-  color: #ed6d00 !important;
+  color: var(--knox-accent) !important;
 }
 
 .homeShelfBulkOrangeText {
   font-size: 13px;
   font-weight: 500;
-  color: #ed6d00;
+  color: var(--knox-accent);
   white-space: nowrap;
 }
 
@@ -829,9 +841,9 @@
   height: 32px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--knox-border-soft);
+  background: var(--knox-bg-hover);
+  color: var(--knox-text);
   font-size: 15px;
   display: inline-flex;
   align-items: center;
@@ -844,9 +856,9 @@
 }
 
 .homeShelfBulkIconBtn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.35);
-  color: #fff;
+  background: var(--knox-bg-active);
+  border-color: var(--knox-border-soft);
+  color: var(--knox-text);
 }
 
 .homeShelfBulkIconBtn:disabled {
@@ -863,7 +875,7 @@
   padding: 4px 2px 4px 8px;
   border: none;
   background: transparent;
-  color: #f0f4ff;
+  color: var(--knox-text);
   font-size: 13px;
   cursor: pointer;
   border-radius: 6px;
@@ -871,8 +883,8 @@
 }
 
 .homeShelfBulkCancel:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  background: var(--knox-bg-hover);
+  color: var(--knox-text);
 }
 
 .homeShelfBulkPopoverList {

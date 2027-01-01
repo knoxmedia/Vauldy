@@ -1,6 +1,8 @@
 package api
 
 import (
+	"encoding/json"
+	"html"
 	"io/fs"
 	"mime"
 	"net/http"
@@ -92,7 +94,7 @@ func resolvePowerPlayerStatic(bundle webBundle) powerPlayerStatic {
 	return powerPlayerStatic{}
 }
 
-func mountWebFrontend(r *gin.Engine, bundle webBundle) {
+func mountWebFrontend(r *gin.Engine, bundle webBundle, ctxPath string) {
 	if !bundle.available() {
 		return
 	}
@@ -110,7 +112,7 @@ func mountWebFrontend(r *gin.Engine, bundle webBundle) {
 				c.Status(http.StatusNotFound)
 				return
 			}
-			c.Data(http.StatusOK, "text/html; charset=utf-8", html)
+			c.Data(http.StatusOK, "text/html; charset=utf-8", injectContextPathHTML(html, ctxPath))
 		})
 		return
 	}
@@ -120,7 +122,12 @@ func mountWebFrontend(r *gin.Engine, bundle webBundle) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
 			return
 		}
-		c.File(bundle.diskRoot + "/index.html")
+		raw, err := os.ReadFile(filepath.Join(bundle.diskRoot, "index.html"))
+		if err != nil {
+			c.Status(http.StatusNotFound)
+			return
+		}
+		c.Data(http.StatusOK, "text/html; charset=utf-8", injectContextPathHTML(raw, ctxPath))
 	})
 }
 
@@ -192,4 +199,36 @@ func isPathUnderRoot(root, path string) bool {
 		return false
 	}
 	return rel != ".." && !strings.HasPrefix(rel, ".."+string(os.PathSeparator))
+}
+
+// injectContextPathHTML rewrites absolute asset URLs and exposes the runtime
+// context path so the SPA can prefix API/router/image URLs without a rebuild.
+func injectContextPathHTML(page []byte, ctxPath string) []byte {
+	cp := strings.TrimSpace(ctxPath)
+	if cp == "" || cp == "/" {
+		return page
+	}
+	if !strings.HasPrefix(cp, "/") {
+		cp = "/" + cp
+	}
+	cp = strings.TrimRight(cp, "/")
+	if cp == "" {
+		return page
+	}
+	s := string(page)
+	attr := html.EscapeString(cp)
+	// Module/asset tags built by Vite are root-absolute (/assets/…).
+	s = strings.ReplaceAll(s, `src="/assets/`, `src="`+attr+`/assets/`)
+	s = strings.ReplaceAll(s, `href="/assets/`, `href="`+attr+`/assets/`)
+	s = strings.ReplaceAll(s, `href="/favicon`, `href="`+attr+`/favicon`)
+	s = strings.ReplaceAll(s, `href="/manifest.webmanifest`, `href="`+attr+`/manifest.webmanifest`)
+	// Runtime contract for web/src/lib/contextPath.ts (before app modules).
+	encoded, _ := json.Marshal(cp)
+	inject := `<script>window.__CONTEXT_PATH__=` + string(encoded) + `;</script>`
+	if strings.Contains(s, "<head>") {
+		s = strings.Replace(s, "<head>", "<head>"+inject, 1)
+	} else {
+		s = inject + s
+	}
+	return []byte(s)
 }

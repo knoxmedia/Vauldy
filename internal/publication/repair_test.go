@@ -906,3 +906,29 @@ func TestRepairLegacyMediaAcceptsMetadataLibraryPosterPointer(t *testing.T) {
 		t.Fatalf("repair runs=%d", repairs)
 	}
 }
+
+// Regression: a video whose library enables subtitle_recognize used to abort
+// the whole RepairLegacyMedia sweep with `unknown step "subtitle_recognize"`
+// (stepEvidenceTx had no case for phase-5 optional steps), stranding every
+// later media, including uploaded images waiting on thumbnail repair.
+func TestRepairLegacyMediaSkipsSubtitleRecognizeWithoutEvidence(t *testing.T) {
+	db := openRepairTestDB(t)
+	mediaID := seedLegacyVideo(t, db, 1, "published")
+	if _, err := db.Exec(`UPDATE library SET subtitle_recognize=1 WHERE id=(SELECT library_id FROM media WHERE id=?)`, mediaID); err != nil {
+		t.Fatal(err)
+	}
+	registry := fakeExecutableRegistry{StepSubtitleRecognize: fakeExecutableAdapter(StepSubtitleRecognize)}
+	if n, err := RepairLegacyMedia(context.Background(), db, NewPlanner(PlanOptions{ExecutableAdapters: registry}), 4); err != nil || n != 1 {
+		t.Fatalf("repair=%d err=%v", n, err)
+	}
+	var status string
+	if err := db.QueryRow(`
+		SELECT s.status FROM media_ingest_step s
+		JOIN media_ingest_run r ON r.id=s.run_id
+		WHERE s.media_id=? AND s.step_type='subtitle_recognize' AND r.reason='repair'`, mediaID).Scan(&status); err != nil {
+		t.Fatal(err)
+	}
+	if status != "skipped" {
+		t.Fatalf("subtitle_recognize status=%s want skipped", status)
+	}
+}

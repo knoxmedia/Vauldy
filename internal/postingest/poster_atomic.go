@@ -85,7 +85,8 @@ func (a *PosterAdapter) ExecuteWithResult(ctx context.Context, task Task) (Execu
 		return ordinary, err
 	}
 	if !strings.EqualFold(strings.TrimSpace(fileType), "video") {
-		return ordinary, permanentPosterError("poster requires video media")
+		// Same no-op as Execute: non-video has no frame to stage.
+		return ordinary, nil
 	}
 	input := storage.PreferredFFmpegPath(a.DB, task.MediaID, libraryID, catalog)
 	var fp string
@@ -1305,7 +1306,7 @@ func (r *LocalPosterRunner) StagePoster(ctx context.Context, req publication.Sta
 	}
 	if source == "" && enabled("screen_grabber") {
 		snap := posterSnapSecond(duration)
-		if _, e := r.ffmpeg(ctx, req.MediaID, req.SourcePath, storage.PosterSeekPreInput(snap, req.SourcePath), []string{"-frames:v", "1", "-q:v", "3", plain}); e != nil {
+		if e := r.screenGrab(ctx, req.MediaID, req.SourcePath, snap, plain); e != nil {
 			return StagedPoster{}, e
 		}
 		if nonEmptyFile(plain) {

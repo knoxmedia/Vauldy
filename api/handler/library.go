@@ -67,6 +67,11 @@ type libraryListRow struct {
 func (h *Handler) ListLibraries(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), listLibrariesTimeout)
 	defer cancel()
+	// Opt-in: annotate each library's upload root with disk availability so callers
+	// (notably PowerCMS' default-library probe) can skip libraries whose drive or
+	// mount point is gone instead of selecting a dead path. Kept behind a flag
+	// because it adds one os.Stat per library.
+	withPathStatus := c.Query("with_path_status") == "1"
 	widevineEnabled, powerdrmEnabled := h.drmCapabilities()
 	var profile userPermissionProfile
 	isAdmin, isAPIClient := middleware.IsAdmin(c), middleware.IsAPIClient(c)
@@ -184,6 +189,9 @@ func (h *Handler) ListLibraries(c *gin.Context) {
 		} else if r.mediaCount > 0 {
 			h.scheduleLibraryPreviewIfMissing(int64(r.id))
 		}
+		if withPathStatus {
+			applyLibraryPathStatus(item, foldersForLibrary(folderMap, int64(r.id), r.path))
+		}
 		list = append(list, item)
 	}
 	encEnabled := true
@@ -191,6 +199,28 @@ func (h *Handler) ListLibraries(c *gin.Context) {
 		encEnabled = h.App.Config.EncryptedAssetsEnabled()
 	}
 	c.JSON(http.StatusOK, gin.H{"items": list, "drm_capabilities": gin.H{"widevine_enabled": widevineEnabled, "powerdrm_enabled": powerdrmEnabled}, "encrypted_assets_config": gin.H{"enabled": encEnabled, "data_dot_encrypted_dir": h.dataEncryptedDotDir()}})
+}
+
+// applyLibraryPathStatus annotates a library list item with whether its upload root
+// is currently usable on disk. Only emitted when the caller opts in via
+// with_path_status=1, so the default list payload is unchanged.
+//
+// roots is the library's folder list (first entry wins, falling back to library.path),
+// matching what resolveUploadTargetDir would use for an upload into this library.
+func applyLibraryPathStatus(item gin.H, roots []string) {
+	if len(roots) == 0 {
+		return
+	}
+	root := strings.TrimSpace(roots[0])
+	if root == "" {
+		return
+	}
+	if err := verifyStoragePathReachable(root); err != nil {
+		item["path_available"] = false
+		item["path_error"] = err.Error()
+		return
+	}
+	item["path_available"] = true
 }
 
 func sqlPlaceholders(n int) string {

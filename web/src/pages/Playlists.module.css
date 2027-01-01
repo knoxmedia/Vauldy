@@ -43,7 +43,7 @@
   width: 100%;
   aspect-ratio: 2 / 3;
   min-height: 0;
-  background: #1a2229;
+  background: var(--knox-bg-tint-strong);
   cursor: pointer;
   overflow: hidden;
   border: 2px solid transparent;
@@ -57,11 +57,11 @@
 }
 
 .playlistImage:hover {
-  border-color: #ed6d00;
+  border-color: var(--knox-accent);
 }
 
 .playlistImage[data-selected] {
-  border-color: #ed6d00;
+  border-color: var(--knox-accent);
 }
 
 .playlistCoverImg {
@@ -176,7 +176,7 @@
 
 .playlistEditBtn:hover {
   background: rgba(255, 255, 255, 0.22);
-  color: #ed6d00;
+  color: var(--knox-accent);
 }
 
 .playlistDeleteBtn {
@@ -218,7 +218,7 @@
 }
 
 .playlistName {
-  color: #fff;
+  color: var(--knox-text);
   font-size: 12px;
   line-height: 1.4;
   font-weight: 400;
@@ -228,7 +228,7 @@
 }
 
 .playlistEmpty {
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
   font-size: 13px;
   margin-top: 4px;
 }
@@ -242,18 +242,18 @@
 }
 
 .backBtn {
-  color: rgba(255, 255, 255, 0.65) !important;
+  color: var(--knox-text-secondary) !important;
   flex-shrink: 0;
 }
 
 .backBtn:hover {
-  color: #ed6d00 !important;
+  color: var(--knox-accent) !important;
 }
 
 .detailTitle {
   font-size: 18px !important;
   font-weight: 500 !important;
-  color: #e6edf3 !important;
+  color: var(--knox-text) !important;
   margin: 0 !important;
   flex: 1;
   min-width: 0;
@@ -271,7 +271,7 @@
 
 .playbackModeGroup {
   display: inline-flex;
-  border: 1px solid #333;
+  border: 1px solid var(--knox-border-strong);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -280,8 +280,8 @@
   padding: 4px 12px;
   border: none;
   border-radius: 0;
-  background: #1a1a1a;
-  color: rgba(255, 255, 255, 0.65);
+  background: var(--knox-bg-subtle);
+  color: var(--knox-text-secondary);
   font-size: 13px;
   cursor: pointer;
   transition: background 0.12s ease, color 0.12s ease;
@@ -289,18 +289,18 @@
 }
 
 .playbackModeBtn:hover {
-  background: #242424;
-  color: #fff;
+  background: var(--knox-bg-hover);
+  color: var(--knox-text);
 }
 
 .playbackModeBtn[data-active] {
-  background: #ed6d00;
+  background: var(--knox-accent);
   color: #111;
 }
 
 /* ——— Detail list (items) ——— */
 .detailListWrap {
-  border: 1px solid #232323;
+  border: 1px solid var(--knox-border);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -312,8 +312,8 @@
   gap: 12px;
   min-height: 72px;
   padding: 10px 12px;
-  border-top: 1px solid #1f1f1f;
-  background: #111;
+  border-top: 1px solid var(--knox-border);
+  background: var(--knox-bg-elevated);
   transition: background 0.15s ease, padding-left 0.15s ease, padding-right 0.15s ease;
   cursor: pointer;
 }
@@ -323,17 +323,17 @@
 }
 
 .detailRow:hover {
-  background: #1a1a1a;
+  background: var(--knox-bg-subtle);
   padding-left: 44px;
   padding-right: 44px;
 }
 
 .detailRow[data-playing] {
-  background: #1e2430;
+  background: var(--knox-bg-tint-strong);
 }
 
 .detailRow[data-playing]:hover {
-  background: #1e2430;
+  background: var(--knox-bg-tint-strong);
 }
 
 .detailIndex {
@@ -342,7 +342,7 @@
   top: 50%;
   transform: translateY(-50%);
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--knox-text-muted);
   width: 20px;
   text-align: center;
   transition: opacity 0.12s ease;
@@ -353,7 +353,7 @@
 }
 
 .detailRow[data-playing] .detailIndex {
-  color: #ed6d00;
+  color: var(--knox-accent);
   opacity: 1;
 }
 
@@ -382,12 +382,12 @@
   border-radius: 8px;
   overflow: hidden;
   border: 2px solid transparent;
-  background: linear-gradient(135deg, #2a2a3a 0%, #1a1a24 100%);
+  background: linear-gradient(135deg, var(--knox-bg-tint-strong) 0%, var(--knox-bg-tint) 100%);
   transition: border-color 0.15s ease;
 }
 
 .detailPosterInner:hover {
-  border-color: #ed6d00;
+  border-color: var(--knox-accent);
 }
 
 .detailPosterImg {
@@ -426,7 +426,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #ed6d00;
+  background: var(--knox-accent);
   color: #111;
   font-size: 20px;
   padding-left: 3px;
@@ -438,7 +438,7 @@
 }
 
 .detailItemTitle {
-  color: #e6edf3;
+  color: var(--knox-text);
   font-size: 15px;
   font-weight: 500;
   line-height: 1.35;
@@ -448,11 +448,11 @@
 }
 
 .detailRow[data-playing] .detailItemTitle {
-  color: #ed6d00;
+  color: var(--knox-accent);
 }
 
 .detailMeta {
-  color: #8c8c8c;
+  color: var(--knox-text-muted);
   font-size: 13px;
   margin-top: 4px;
 }
@@ -473,27 +473,27 @@
 }
 
 .detailMoreBtn {
-  color: rgba(255, 255, 255, 0.65) !important;
+  color: var(--knox-text-secondary) !important;
 }
 
 .detailMoreBtn:hover {
-  color: #ed6d00 !important;
+  color: var(--knox-accent) !important;
 }
 
 .detailPlayNextBtn {
-  color: rgba(255, 255, 255, 0.65) !important;
+  color: var(--knox-text-secondary) !important;
   margin-right: 4px;
 }
 
 .detailPlayNextBtn:hover {
-  color: #ed6d00 !important;
+  color: var(--knox-accent) !important;
 }
 
 /* ——— Create playlist button ——— */
 .createBtn {
-  background: #ed6d00 !important;
+  background: var(--knox-accent) !important;
   color: #111 !important;
-  border-color: #ed6d00 !important;
+  border-color: var(--knox-accent) !important;
   font-weight: 500 !important;
 }
 
@@ -531,13 +531,13 @@
 }
 
 .detailBackLink {
-  color: rgba(255, 255, 255, 0.65) !important;
+  color: var(--knox-text-secondary) !important;
   padding-left: 0 !important;
   margin-bottom: 12px;
 }
 
 .detailBackLink:hover {
-  color: #ed6d00 !important;
+  color: var(--knox-accent) !important;
 }
 
 .detailHero {
@@ -557,13 +557,13 @@
   border: 2px solid rgba(250, 173, 20, 0);
   border-radius: 4px;
   overflow: hidden;
-  background: #1a1a1a;
+  background: var(--knox-bg-subtle);
   transition: border-color 0.18s ease;
 }
 
 .detailHeroArt:hover,
 .detailHeroArt:focus-within {
-  border-color: #ed6d00;
+  border-color: var(--knox-accent);
 }
 
 .detailHeroImg {
@@ -576,7 +576,7 @@
 .detailHeroPlaceholder {
   width: 100%;
   height: 100%;
-  background: linear-gradient(145deg, #2a2a32 0%, #141418 100%);
+  background: linear-gradient(145deg, var(--knox-bg-tint-strong) 0%, var(--knox-bg-elevated) 100%);
 }
 
 .detailHeroPlayFab {
@@ -587,7 +587,7 @@
   height: 64px;
   border-radius: 50%;
   border: none;
-  background: #ed6d00;
+  background: var(--knox-accent);
   color: #111;
   font-size: 26px;
   display: flex;
@@ -633,20 +633,20 @@
   margin: 0 0 10px;
   font-size: 26px;
   font-weight: 600;
-  color: #fff;
+  color: var(--knox-text);
   line-height: 1.25;
 }
 
 .detailHeroSubtitle {
   font-size: 15px;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--knox-text-secondary);
   margin-bottom: 8px;
   line-height: 1.45;
 }
 
 .detailHeroKind {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
   margin-bottom: 10px;
 }
 
@@ -656,7 +656,7 @@
 }
 
 .detailHeroStars :global(.ant-rate-star) {
-  color: rgba(255, 255, 255, 0.22) !important;
+  color: var(--knox-text-muted) !important;
 }
 
 .detailToolbar {
@@ -673,8 +673,8 @@
 
 /* 主按钮：橙底黑字 + 图标（与参考图一致） */
 .detailToolbarPlayBtn {
-  background: #ed6d00 !important;
-  border-color: #ed6d00 !important;
+  background: var(--knox-accent) !important;
+  border-color: var(--knox-accent) !important;
   color: #111 !important;
   font-weight: 600 !important;
   height: 42px !important;
@@ -706,8 +706,8 @@
 }
 
 .detailToolbarPlayBtn:hover:not(:disabled) {
-  background: #ed6d00 !important;
-  border-color: #ed6d00 !important;
+  background: var(--knox-accent) !important;
+  border-color: var(--knox-accent) !important;
   color: #111 !important;
 }
 
@@ -726,7 +726,7 @@
 .detailToolbar .detailIconBtn :global(.anticon) {
   font-size: 22px;
   line-height: 1;
-  color: rgba(255, 255, 255, 0.92) !important;
+  color: var(--knox-text-secondary) !important;
 }
 
 .detailToolbarShuffleSvg,
@@ -735,7 +735,7 @@
   height: 22px;
   display: block;
   flex-shrink: 0;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--knox-text-secondary);
 }
 
 .detailToolbar .detailIconBtn {
@@ -746,36 +746,36 @@
   border: none !important;
   background: transparent !important;
   box-shadow: none !important;
-  color: rgba(255, 255, 255, 0.92) !important;
+  color: var(--knox-text-secondary) !important;
   border-radius: 8px !important;
 }
 
 .detailToolbar .detailIconBtn:hover {
-  color: #ed6d00 !important;
-  background: rgba(255, 255, 255, 0.06) !important;
+  color: var(--knox-accent) !important;
+  background: var(--knox-bg-hover) !important;
 }
 
 .detailToolbar .detailIconBtn:hover :global(.anticon) {
-  color: #ed6d00 !important;
+  color: var(--knox-accent) !important;
 }
 
 .detailToolbar .detailIconBtn:hover .detailToolbarShuffleSvg,
 .detailToolbar .detailIconBtn:hover .detailToolbarAddSvg {
-  color: #ed6d00;
+  color: var(--knox-accent);
 }
 
 .detailToolbar .detailIconBtn[data-active] {
-  color: #ed6d00 !important;
+  color: var(--knox-accent) !important;
   background: rgba(250, 173, 20, 0.1) !important;
 }
 
 .detailToolbar .detailIconBtn[data-active] :global(.anticon) {
-  color: #ed6d00 !important;
+  color: var(--knox-accent) !important;
 }
 
 .detailToolbar .detailIconBtn[data-active] .detailToolbarShuffleSvg,
 .detailToolbar .detailIconBtn[data-active] .detailToolbarAddSvg {
-  color: #ed6d00;
+  color: var(--knox-accent);
 }
 
 .detailEmpty {
@@ -785,18 +785,18 @@
 .trackSectionHead {
   font-size: 16px;
   font-weight: 600;
-  color: #fff;
+  color: var(--knox-text);
   margin: 8px 0 12px;
   padding-left: 2px;
 }
 
 .trackList {
-  background: #141414;
+  background: var(--knox-bg-elevated);
   border-radius: 8px;
   overflow-x: hidden;
   overflow-y: auto;
   max-height: min(72vh, 720px);
-  border: 1px solid #252525;
+  border: 1px solid var(--knox-border-strong);
 }
 
 .trackDragHandle {
@@ -806,7 +806,7 @@
   justify-content: center;
   width: 26px;
   margin-right: -4px;
-  color: rgba(255, 255, 255, 0.28);
+  color: var(--knox-text-muted);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -826,7 +826,7 @@
 }
 
 .trackRowDropTarget {
-  box-shadow: inset 0 2px 0 #ed6d00;
+  box-shadow: inset 0 2px 0 var(--knox-accent);
   background: rgba(237, 109, 0, 0.06);
 }
 
@@ -836,9 +836,9 @@
   gap: 12px;
   min-height: 48px;
   padding: 10px 12px 10px 14px;
-  border-bottom: 1px solid #1f1f1f;
+  border-bottom: 1px solid var(--knox-border);
   cursor: pointer;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--knox-text-secondary);
   transition: background 0.12s ease;
 }
 
@@ -847,33 +847,33 @@
 }
 
 .trackRow:hover {
-  background: #1c1c1c;
+  background: var(--knox-bg-subtle);
 }
 
 .trackRow[data-playing] {
-  background: #1e2430;
+  background: var(--knox-bg-tint-strong);
 }
 
 .trackRow[data-playing] .trackTitle {
-  color: #ed6d00;
+  color: var(--knox-accent);
 }
 
 .trackPlayingIcon {
   width: 14px;
   height: 14px;
   display: block;
-  color: #ed6d00;
+  color: var(--knox-accent);
 }
 
 .trackRow[data-playing] .trackIndex {
-  color: #ed6d00;
+  color: var(--knox-accent);
 }
 
 .trackPlayingLabel {
   margin-left: 8px;
   font-size: 12px;
   font-weight: 500;
-  color: #ed6d00;
+  color: var(--knox-accent);
   opacity: 0.9;
 }
 
@@ -881,7 +881,7 @@
   flex-shrink: 0;
   width: 28px;
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--knox-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -897,7 +897,7 @@
 .trackDuration {
   flex-shrink: 0;
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--knox-text-secondary);
   font-variant-numeric: tabular-nums;
   min-width: 40px;
   text-align: right;
@@ -911,11 +911,11 @@
 }
 
 .trackMore :global(.ant-btn) {
-  color: rgba(255, 255, 255, 0.55) !important;
+  color: var(--knox-text-secondary) !important;
 }
 
 .trackMore :global(.ant-btn:hover) {
-  color: #ed6d00 !important;
+  color: var(--knox-accent) !important;
 }
 
 .detailPaginationBar {
@@ -927,12 +927,12 @@
 .detailPaginationBar :global(.ant-pagination-item),
 .detailPaginationBar :global(.ant-pagination-prev .ant-pagination-item-link),
 .detailPaginationBar :global(.ant-pagination-next .ant-pagination-item-link) {
-  background: #2a2a2a !important;
-  border-color: #3a3a3a !important;
+  background: var(--knox-bg-elevated) !important;
+  border-color: var(--knox-border-strong) !important;
 }
 
 .detailPaginationBar :global(.ant-pagination-item a) {
-  color: rgba(255, 255, 255, 0.75) !important;
+  color: var(--knox-text-secondary) !important;
 }
 
 @media (max-width: 700px) {

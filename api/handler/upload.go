@@ -62,16 +62,16 @@ func (h *Handler) UploadSingle(c *gin.Context) {
 	targetDir := strings.TrimSpace(c.PostForm("target_dir"))
 	destDir, lid, err := h.resolveUploadTargetDir(libID, targetDir)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		respondUploadError(c, err, http.StatusBadRequest)
 		return
 	}
 	if err := os.MkdirAll(destDir, 0o755); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondUploadError(c, wrapStorageError(destDir, err), http.StatusInternalServerError)
 		return
 	}
 	dest := filepath.Join(destDir, name)
 	if err := c.SaveUploadedFile(fh, dest); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondUploadError(c, wrapStorageError(dest, err), http.StatusInternalServerError)
 		return
 	}
 	md5, _ := hashutil.MD5File(dest)
@@ -101,12 +101,16 @@ func (h *Handler) UploadSingle(c *gin.Context) {
 }
 
 func (h *Handler) insertUploadedMedia(ctx context.Context, libraryID any, fileID, title, filePath, fileType string, duration, width, height, bitrate, md5, format any, metaJSON string) (sql.Result, error) {
+	var mtime any
+	if st, err := os.Stat(filePath); err == nil {
+		mtime = st.ModTime().UTC().Unix()
+	}
 	sort := store.MediaSortInsertValues(time.Now(), metaJSON, fileType == "image")
 	return h.App.DB.ExecContext(ctx, `
-		INSERT INTO media (library_id, file_id, title, file_path, file_type, duration, width, height, bitrate, md5, format, meta_json, status, created_at_sort, photo_taken_at, photo_place_id)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, NULLIF(?, ''), NULLIF(?, ''))`,
+		INSERT INTO media (library_id, file_id, title, file_path, file_type, duration, width, height, bitrate, md5, format, meta_json, status, created_at_sort, photo_taken_at, photo_place_id, file_mtime)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, NULLIF(?, ''), NULLIF(?, ''), ?)`,
 		libraryID, fileID, title, filePath, fileType, duration, width, height, bitrate, md5, format, metaJSON,
-		sort.CreatedAt, sort.PhotoTakenAt, sort.PhotoPlaceID)
+		sort.CreatedAt, sort.PhotoTakenAt, sort.PhotoPlaceID, mtime)
 }
 
 func nullStr(s string) any {
@@ -191,7 +195,7 @@ func (h *Handler) UploadMerge(c *gin.Context) {
 	target := strings.TrimSpace(body.TargetDir)
 	destDir, lid, err := h.resolveUploadTargetDir(strconv.FormatInt(defaultInt64(body.LibraryID), 10), target)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		respondUploadError(c, err, http.StatusBadRequest)
 		return
 	}
 	path, sha, err := h.Upload.Merge(body.UploadID, body.TotalParts, filepath.Join(destDir, base))
@@ -260,12 +264,12 @@ func (h *Handler) CreateUploadDirectory(c *gin.Context) {
 	}
 	destDir, _, err := h.resolveUploadTargetDir(strconv.FormatInt(defaultInt64(body.LibraryID), 10), strings.TrimSpace(body.TargetDir))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		respondUploadError(c, err, http.StatusBadRequest)
 		return
 	}
 	created := filepath.Join(destDir, name)
 	if err := os.MkdirAll(created, 0o755); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondUploadError(c, wrapStorageError(created, err), http.StatusInternalServerError)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true, "path": created})
@@ -285,16 +289,21 @@ func (h *Handler) resolveUploadTargetDir(rawLibraryID, rawTargetDir string) (str
 		if err != nil {
 			return "", nil, err
 		}
-		if targetDir == "" {
-			return base, nil, nil
+		finalDir := base
+		if targetDir != "" {
+			if filepath.IsAbs(targetDir) {
+				return "", nil, errors.New("target_dir must be relative when library_id is empty")
+			}
+			finalDir = filepath.Clean(filepath.Join(base, targetDir))
+			rel, err := filepath.Rel(base, finalDir)
+			if err != nil || strings.HasPrefix(rel, "..") {
+				return "", nil, errors.New("invalid target_dir")
+			}
 		}
-		if filepath.IsAbs(targetDir) {
-			return "", nil, errors.New("target_dir must be relative when library_id is empty")
-		}
-		finalDir := filepath.Clean(filepath.Join(base, targetDir))
-		rel, err := filepath.Rel(base, finalDir)
-		if err != nil || strings.HasPrefix(rel, "..") {
-			return "", nil, errors.New("invalid target_dir")
+		// Fail here with an explicit reason instead of letting MkdirAll surface a
+		// bare IO error as a 500 further down.
+		if err := verifyStoragePathReachable(finalDir); err != nil {
+			return "", nil, err
 		}
 		return finalDir, nil, nil
 	}
@@ -346,6 +355,11 @@ func (h *Handler) resolveUploadTargetDir(rawLibraryID, rawTargetDir string) (str
 	}
 	if !inRoots {
 		return "", nil, errors.New("target_dir is outside library folders")
+	}
+	// The library's roots may be on a drive/mount that no longer exists; report it
+	// as unusable storage (409) rather than an opaque 500 from MkdirAll.
+	if err := verifyStoragePathReachable(finalDir); err != nil {
+		return "", nil, err
 	}
 	lib := &sql.NullInt64{Int64: lid, Valid: true}
 	return finalDir, lib, nil

@@ -32,7 +32,7 @@ export default function SearchHeaderControls() {
         value={keyword}
         onChange={(e) => setKeyword(e.target.value)}
         onPressEnter={doSearch}
-        prefix={<SearchOutlined style={{ color: "#666" }} />}
+        prefix={<SearchOutlined style={{ color: "var(--knox-text-muted)" }} />}
         suffix={
           keyword ? (
             <CloseCircleFilled

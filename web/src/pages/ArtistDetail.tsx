@@ -174,7 +174,7 @@ export default function ArtistDetailPage() {
         type="text"
         icon={<ArrowLeftOutlined />}
         onClick={() => (libraryId ? nav(`/browse?library_id=${libraryId}`) : nav(-1))}
-        style={{ color: "rgba(255,255,255,0.65)", marginBottom: 16 }}
+        style={{ color: "var(--knox-text-secondary)", marginBottom: 16 }}
       >
         {t("pages.artist_detail.back_to_library")}
       </Button>
@@ -186,7 +186,7 @@ export default function ArtistDetailPage() {
           </div>
           <div className={md.heroInfo}>
             <Typography.Text type="secondary">{t("pages.artist_detail.kind_artist")}</Typography.Text>
-            <Typography.Title level={2} style={{ color: "#fff", margin: 0 }}>
+            <Typography.Title level={2} style={{ color: "var(--knox-text)", margin: 0 }}>
               {displayName}
             </Typography.Title>
             <div className={musicStyles.albumMetaRow}>
@@ -195,7 +195,7 @@ export default function ArtistDetailPage() {
             </div>
             <div style={{ marginTop: 4 }}>
               {[1, 2, 3, 4, 5].map((n) => (
-                <StarOutlined key={n} style={{ color: "rgba(255,255,255,0.25)", marginRight: 4 }} />
+                <StarOutlined key={n} style={{ color: "var(--knox-text-muted)", marginRight: 4 }} />
               ))}
             </div>
             <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
@@ -210,7 +210,7 @@ export default function ArtistDetailPage() {
               >
                 {t("pages.artist_detail.play")}
               </Button>
-              <Button type="text" icon={<MoreOutlined />} style={{ color: "rgba(255,255,255,0.65)" }} aria-label={t("pages.artist_detail.more_aria")} />
+              <Button type="text" icon={<MoreOutlined />} style={{ color: "var(--knox-text-secondary)" }} aria-label={t("pages.artist_detail.more_aria")} />
             </div>
           </div>
         </div>

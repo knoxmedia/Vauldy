@@ -1,3 +1,4 @@
+import { getContextPath, withContext } from "../lib/contextPath";
 import axios from "axios";
 import { message } from "antd";
 import type { PlayerPrefs } from "../lib/playerPrefs";
@@ -7,7 +8,7 @@ import { proxyImageSrc } from "../lib/imageUrl";
 import { useAuthStore, type UserRole } from "../store/auth";
 
 export const api = axios.create({
-  baseURL: "",
+  baseURL: getContextPath(),
   timeout: 120000,
 });
 
@@ -27,9 +28,9 @@ api.interceptors.response.use(
     const isLoginCall = ax.config?.url?.includes("/user/login");
     if (status === 401 && !isLoginCall) {
       useAuthStore.getState().clearSession();
-      const path = window.location.pathname;
+      const path = window.location.pathname.slice(getContextPath().length) || "/";
       if (!path.startsWith("/login")) {
-        window.location.assign(`/login?redirect=${encodeURIComponent(path + window.location.search)}`);
+        window.location.assign(withContext(`/login?redirect=${encodeURIComponent(path + window.location.search)}`));
       }
     } else if (status === 403) {
       const data = (ax as { response?: { data?: { error?: string } } }).response?.data;
@@ -178,8 +179,11 @@ export function normalizeListPosterUrl(raw: string): string {
 
 /** Append JWT for authenticated media asset URLs used in <img src>. */
 export function withAccessToken(url: string): string {
-  const u = (url || "").trim();
-  if (!u.startsWith("/api/v1/")) return u;
+  const raw = (url || "").trim();
+  if (!raw) return raw;
+  // Sub-path deploys: always prefix root-absolute local paths (/uploads/…, /api/v1/…).
+  const u = raw.startsWith("/") ? withContext(raw) : raw;
+  if (!u.includes("/api/v1/")) return u;
   const token = useAuthStore.getState().token;
   if (!token) return u;
   const sep = u.includes("?") ? "&" : "?";
@@ -200,7 +204,7 @@ export function derivedVideoPosterSrc(id: number): string {
 /** Server-generated frame capture when scrape poster is missing or failed to load. */
 export function localPosterSrc(id: number, encryptedAsset?: boolean | number): string {
   if (encryptedAsset) return derivedVideoPosterSrc(id);
-  return `/uploads/posters/${id}.jpg`;
+  return withContext(`/uploads/posters/${id}.jpg`);
 }
 
 /** True when meta_json has a scraped poster URL (may still 404 at runtime). */
@@ -219,7 +223,7 @@ export function musicMediaPosterSrc(
     return albumArtworkSrc(r.music_album_id);
   }
   if (hasScrapedPosterUrl(r)) {
-    return normalizeListPosterUrl(r.poster_url || "");
+    return withAccessToken(normalizeListPosterUrl(r.poster_url || ""));
   }
   return null;
 }
@@ -274,21 +278,21 @@ export function mediaDetailPosterSrc(
 export function photoThumbSrc(id: number): string {
   const token = useAuthStore.getState().token;
   const q = token ? `?access_token=${encodeURIComponent(token)}` : "";
-  return `/api/v1/media/${id}/photo/thumb.jpg${q}`;
+  return withContext(`/api/v1/media/${id}/photo/thumb.jpg${q}`);
 }
 
 /** Cached photo medium preview (1920px max edge). */
 export function photoMediumSrc(id: number): string {
   const token = useAuthStore.getState().token;
   const q = token ? `?access_token=${encodeURIComponent(token)}` : "";
-  return `/api/v1/media/${id}/photo/medium.jpg${q}`;
+  return withContext(`/api/v1/media/${id}/photo/medium.jpg${q}`);
 }
 
 /** Original image file for download / full-screen view. */
 export function photoOriginalSrc(id: number): string {
   const token = useAuthStore.getState().token;
   const q = token ? `?access_token=${encodeURIComponent(token)}` : "";
-  return `/api/v1/media/${id}/play${q}`;
+  return withContext(`/api/v1/media/${id}/play${q}`);
 }
 
 export type ManualMatchResponse = {
@@ -359,6 +363,12 @@ export type HistoryItem = {
   completed?: number;
   play_count?: number;
   library_type?: string;
+  /** Present on /user/history; needed so documents resolve cover.jpg not poster.jpg. */
+  file_type?: string;
+  poster_url?: string;
+  backdrop_url?: string;
+  encrypted_asset?: boolean;
+  ingest_generation?: number;
 };
 
 export async function fetchLibraries(signal?: AbortSignal) {
@@ -675,14 +685,14 @@ export async function updateDocumentMeta(
 }
 
 export function documentCoverSrc(id: number, token?: string | null): string {
-  const base = `/api/v1/media/${id}/document/cover.jpg`;
+  const base = withContext(`/api/v1/media/${id}/document/cover.jpg`);
   const t = token ?? useAuthStore.getState().token;
   if (t) return `${base}?access_token=${encodeURIComponent(t)}`;
   return base;
 }
 
 export function documentStreamSrc(id: number, token?: string | null): string {
-  const base = `/api/v1/media/${id}/play`;
+  const base = withContext(`/api/v1/media/${id}/play`);
   const t = token ?? useAuthStore.getState().token;
   if (t) return `${base}?access_token=${encodeURIComponent(t)}`;
   return base;
@@ -694,7 +704,7 @@ export function documentDownloadSrc(id: number, token?: string | null): string {
 }
 
 export function documentPreviewSrc(id: number, token?: string | null): string {
-  const base = `/api/v1/media/${id}/document/preview.pdf`;
+  const base = withContext(`/api/v1/media/${id}/document/preview.pdf`);
   const t = token ?? useAuthStore.getState().token;
   if (t) return `${base}?access_token=${encodeURIComponent(t)}`;
   return base;
@@ -801,7 +811,7 @@ export function photoFaceThumbSrc(faceId: number): string {
   const token = useAuthStore.getState().token;
   const params = new URLSearchParams({ v: "2" });
   if (token) params.set("access_token", token);
-  return `/api/v1/photo/face/${faceId}/thumb.jpg?${params.toString()}`;
+  return withContext(`/api/v1/photo/face/${faceId}/thumb.jpg?${params.toString()}`);
 }
 
 export async function backfillPhotoFaces(libraryId: number): Promise<{ ok: boolean; queued: number }> {
@@ -947,13 +957,13 @@ export type GenreSummary = {
 export function albumArtworkSrc(albumId: number): string {
   const token = useAuthStore.getState().token;
   const q = token ? `?access_token=${encodeURIComponent(token)}` : "";
-  return `/api/v1/album/${albumId}/artwork${q}`;
+  return withContext(`/api/v1/album/${albumId}/artwork${q}`);
 }
 
 export function artistArtworkSrc(artistId: number): string {
   const token = useAuthStore.getState().token;
   const q = token ? `?access_token=${encodeURIComponent(token)}` : "";
-  return `/api/v1/artist/${artistId}/artwork${q}`;
+  return withContext(`/api/v1/artist/${artistId}/artwork${q}`);
 }
 
 export type CastPersonSummary = {
@@ -1016,7 +1026,7 @@ export type PersonScrapeCandidate = {
 export function personAvatarSrc(personId: number): string {
   const token = useAuthStore.getState().token;
   const q = token ? `?access_token=${encodeURIComponent(token)}` : "";
-  return `/api/v1/person/${personId}/avatar${q}`;
+  return withContext(`/api/v1/person/${personId}/avatar${q}`);
 }
 
 /** True when avatar_url can be used directly in <img src> (not a server filesystem path). */
@@ -1541,7 +1551,7 @@ export const ALBUM_PLAY_SESSION_KEY = "knox_album_session";
 export function mediaPlaySrc(mediaId: number): string {
   const token = useAuthStore.getState().token;
   const q = token ? `?access_token=${encodeURIComponent(token)}` : "";
-  return `/api/v1/media/${mediaId}/play${q}`;
+  return withContext(`/api/v1/media/${mediaId}/play${q}`);
 }
 
 export interface MediaLyricsResponse {
@@ -1854,7 +1864,7 @@ export async function reportPlaybackEndKeepalive(
   const body = JSON.stringify(payload);
   if (new TextEncoder().encode(body).byteLength > PLAYBACK_KEEPALIVE_MAX_BYTES) return false;
   const token = useAuthStore.getState().token;
-  const response = await fetch(`/api/v1/media/${mediaId}/playback/end`, {
+  const response = await fetch(withContext(`/api/v1/media/${mediaId}/playback/end`), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -1886,7 +1896,7 @@ export async function savePlaybackProgressKeepalive(
   const body = JSON.stringify(payload);
   if (new TextEncoder().encode(body).byteLength > PLAYBACK_KEEPALIVE_MAX_BYTES) return false;
   const token = useAuthStore.getState().token;
-  const response = await fetch(`/api/v1/media/${mediaId}/progress`, {
+  const response = await fetch(withContext(`/api/v1/media/${mediaId}/progress`), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -2249,6 +2259,10 @@ export async function importSubtitle(mediaId: number, file: File): Promise<Media
     headers: { "Content-Type": "multipart/form-data" },
   });
   return data.subtitle;
+}
+
+export async function deleteSubtitle(mediaId: number, subtitleId: number): Promise<void> {
+  await api.delete(`/api/v1/media/${mediaId}/subtitles/${subtitleId}`);
 }
 
 export async function saveMediaLyrics(mediaId: number, lrc: string): Promise<void> {
@@ -3002,5 +3016,18 @@ export async function fetchAdminMediaIngest(mediaId: number) {
 
 export async function retryAdminMediaIngest(mediaId: number) {
   const { data } = await api.post<MediaIngestResponse>(`/api/v1/admin/media/${mediaId}/ingest/retry`);
+  return data;
+}
+
+/** Active per-category upload extensions (may be customized via config.yml). */
+export type UploadExtensionsResponse = {
+  video: string[];
+  audio: string[];
+  image: string[];
+  document: string[];
+};
+
+export async function fetchUploadExtensions(signal?: AbortSignal) {
+  const { data } = await api.get<UploadExtensionsResponse>("/api/v1/upload/extensions", { signal });
   return data;
 }

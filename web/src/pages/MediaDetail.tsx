@@ -1395,7 +1395,7 @@ export default function MediaDetailPage() {
             </div>
             <div className={styles.progressBox}>
               <div className={styles.specLabel}>{t("pages.media_detail.stat_avg_progress")}</div>
-              <Progress percent={avgPct} strokeColor="#00b3ff" trailColor="rgba(255,255,255,0.18)" />
+              <Progress percent={avgPct} strokeColor="#00b3ff" trailColor="var(--knox-border-soft)" />
             </div>
             <div className={styles.progressBox}>
               <div className={styles.specLabel}>{t("pages.media_detail.stat_my_history")}</div>
@@ -1782,7 +1782,7 @@ export default function MediaDetailPage() {
           </div>
           <div className={styles.progressBox}>
             <div className={styles.specLabel}>{t("pages.media_detail.stat_avg_progress")}</div>
-            <Progress percent={avgPct} strokeColor="#ed6d00" trailColor="rgba(255,255,255,0.12)" />
+            <Progress percent={avgPct} strokeColor="var(--knox-accent)" trailColor="var(--knox-border-soft)" />
           </div>
           <div className={styles.progressBox}>
             <div className={styles.specLabel}>{t("pages.media_detail.stat_my_history")}</div>

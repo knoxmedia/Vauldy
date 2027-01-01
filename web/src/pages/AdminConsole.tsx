@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ReloadOutlined } from "@ant-design/icons";
 import { fetchAdminOverview, type AdminOverview } from "../api/client";
 import { renderServerDateTime } from "../lib/datetime";
+import { withContext } from "../lib/contextPath";
 import { useT } from "../i18n";
 import { useAuthStore } from "../store/auth";
 
@@ -101,7 +102,7 @@ export default function AdminConsolePage() {
     }, 15000);
     let es: EventSource | null = null;
     if (token) {
-      const url = `/api/v1/admin/overview/stream?access_token=${encodeURIComponent(token)}`;
+      const url = withContext(`/api/v1/admin/overview/stream?access_token=${encodeURIComponent(token)}`);
       es = new EventSource(url);
       es.addEventListener("overview", (evt) => {
         try {

@@ -1,4 +1,5 @@
 import { useAuthStore } from "../store/auth";
+import { withContext } from "./contextPath";
 
 /** Hosts that block direct browser loads without a provider Referer header. */
 function needsImageProxy(url: string): boolean {
@@ -21,9 +22,13 @@ function needsImageProxy(url: string): boolean {
 /** Build an authenticated proxy URL for remote scrape posters when hotlinking is blocked. */
 export function proxyImageSrc(raw: string): string {
   const u = (raw || "").trim();
-  if (!u || !needsImageProxy(u)) return u;
+  if (!u) return u;
+  if (!needsImageProxy(u)) {
+    // Local root-absolute paths need the sub-path context prefix.
+    return u.startsWith("/") ? withContext(u) : u;
+  }
   const params = new URLSearchParams({ url: u });
   const token = useAuthStore.getState().token;
   if (token) params.set("access_token", token);
-  return `/api/v1/proxy/image?${params.toString()}`;
+  return withContext(`/api/v1/proxy/image?${params.toString()}`);
 }

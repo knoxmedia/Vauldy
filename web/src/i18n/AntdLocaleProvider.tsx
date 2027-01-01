@@ -7,6 +7,7 @@ import zhCN from "antd/locale/zh_CN";
 import zhTW from "antd/locale/zh_TW";
 import { useMemo, type ReactNode } from "react";
 
+import { useThemeStore } from "../store/theme";
 import { useI18n } from "./index";
 
 const ANTD_LOCALES: Record<string, Locale> = {
@@ -23,9 +24,11 @@ type Props = {
 
 export default function AntdLocaleProvider({ children }: Props) {
   const { locale } = useI18n();
+  const mode = useThemeStore((s) => s.theme);
   const antdLocale = useMemo(() => ANTD_LOCALES[locale] ?? zhCN, [locale]);
+  const algorithm = mode === "dark" ? theme.darkAlgorithm : theme.defaultAlgorithm;
   return (
-    <ConfigProvider locale={antdLocale} theme={{ algorithm: theme.darkAlgorithm }}>
+    <ConfigProvider locale={antdLocale} theme={{ algorithm }}>
       {children}
     </ConfigProvider>
   );

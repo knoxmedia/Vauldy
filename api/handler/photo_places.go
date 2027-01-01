@@ -3,6 +3,7 @@ package handler
 import (
 	"database/sql"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -26,7 +27,12 @@ func (h *Handler) ListPhotoPlaces(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid library id"})
 		return
 	}
-	if !h.requirePhotoAggregateAccess(c, libraryID) {
+	folders, ok := h.photoAggregateReadFolders(c, libraryID)
+	if !ok {
+		return
+	}
+	if len(folders) > 0 {
+		h.listScopedPhotoPlaces(c, libraryID, folders)
 		return
 	}
 
@@ -71,6 +77,81 @@ func (h *Handler) ListPhotoPlaces(c *gin.Context) {
 			Count:   cnt,
 			CoverID: coverID,
 		})
+	}
+	c.JSON(http.StatusOK, gin.H{"items": items})
+}
+
+func (h *Handler) listScopedPhotoPlaces(c *gin.Context, libraryID int64, folders []string) {
+	rows, err := h.App.DB.QueryContext(c.Request.Context(), `
+		SELECT id,
+			COALESCE(file_path, ''),
+			json_extract(meta_json, '$.photo.place_id'),
+			json_extract(meta_json, '$.photo.location_name')
+		FROM media
+		WHERE library_id = ? AND file_type = 'image' AND status = 'active'
+			AND NULLIF(json_extract(meta_json, '$.photo.place_id'), '') IS NOT NULL
+	`, libraryID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	defer rows.Close()
+
+	type placeKey struct{ id, name string }
+	type placeAgg struct {
+		name  string
+		count int64
+		cover int64
+	}
+	aggs := map[placeKey]*placeAgg{}
+	order := make([]placeKey, 0)
+	for rows.Next() {
+		var id int64
+		var filePath string
+		var placeID, name sql.NullString
+		if rows.Scan(&id, &filePath, &placeID, &name) != nil {
+			continue
+		}
+		if !placeID.Valid || strings.TrimSpace(placeID.String) == "" || !folderAllowsMedia(folders, filePath) {
+			continue
+		}
+		key := placeKey{id: placeID.String, name: name.String}
+		agg := aggs[key]
+		if agg == nil {
+			agg = &placeAgg{name: strings.TrimSpace(name.String), cover: id}
+			aggs[key] = agg
+			order = append(order, key)
+		}
+		agg.count++
+		if id < agg.cover {
+			agg.cover = id
+		}
+	}
+	if err := rows.Err(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	sort.Slice(order, func(i, j int) bool {
+		a, b := aggs[order[i]], aggs[order[j]]
+		if a.count != b.count {
+			return a.count > b.count
+		}
+		if a.name != b.name {
+			return a.name < b.name
+		}
+		return order[i].id < order[j].id
+	})
+	type placeRow struct {
+		ID      string `json:"id"`
+		Name    string `json:"name"`
+		Type    string `json:"type"`
+		Count   int64  `json:"count"`
+		CoverID int64  `json:"cover_id,omitempty"`
+	}
+	items := make([]placeRow, 0, len(order))
+	for _, key := range order {
+		agg := aggs[key]
+		items = append(items, placeRow{ID: key.id, Name: agg.name, Type: "place", Count: agg.count, CoverID: agg.cover})
 	}
 	c.JSON(http.StatusOK, gin.H{"items": items})
 }

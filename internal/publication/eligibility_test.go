@@ -384,6 +384,55 @@ func TestClaimEligibleUncertainCommitReconcilesLegacyGenerationZero(t *testing.T
 	}
 }
 
+// Manual enqueue stamps generation from media.ingest_generation without linking
+// a run/step. Those rows must still be claimable or 识别字幕 tasks on gen>0
+// media sit in waiting forever.
+func TestClaimEligibleUnlinkedManualTaskMatchesCurrentMediaGeneration(t *testing.T) {
+	db := openEligibilityDB(t)
+	_, err := db.Exec(`INSERT INTO library(id,name,type,path) VALUES(1,'l','video','/l'); INSERT INTO media(id,library_id,file_id,file_type,ingest_generation,publication_state) VALUES(10,1,'f','video',2,'published'); INSERT INTO post_ingest_task(id,media_id,ingest_run_id,ingest_step_id,generation,task_type,status,max_attempts) VALUES(40,10,NULL,NULL,2,'subtitle_recognize','waiting',1)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := ClaimEligible(context.Background(), db, ClaimRequest{Family: QueuePostIngest, TaskType: "subtitle_recognize", Owner: "worker", Registry: NewCapabilityMatrix([]string{"subtitle_recognize"})})
+	if err != nil || p == nil || p.QueueID != 40 || p.Generation.Int64 != 2 || p.RunID.Valid || p.StepID.Valid {
+		t.Fatalf("payload=%+v err=%v", p, err)
+	}
+	var status string
+	if err = db.QueryRow(`SELECT status FROM post_ingest_task WHERE id=40`).Scan(&status); err != nil || status != "running" {
+		t.Fatalf("status=%s err=%v", status, err)
+	}
+}
+
+// Intermediate unlinked generations (neither 0 nor the media's current
+// generation) must not be claimed.
+func TestClaimEligibleSkipsStaleUnlinkedGeneration(t *testing.T) {
+	db := openEligibilityDB(t)
+	_, err := db.Exec(`INSERT INTO library(id,name,type,path) VALUES(1,'l','video','/l'); INSERT INTO media(id,library_id,file_id,file_type,ingest_generation,publication_state) VALUES(10,1,'f','video',2,'published'); INSERT INTO post_ingest_task(id,media_id,ingest_run_id,ingest_step_id,generation,task_type,status,max_attempts) VALUES(40,10,NULL,NULL,1,'subtitle','waiting',4)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := ClaimEligible(context.Background(), db, ClaimRequest{Family: QueuePostIngest, TaskType: "subtitle", Owner: "worker", Registry: NewCapabilityMatrix([]string{"subtitle"})})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p != nil {
+		t.Fatalf("stale gen-1 task claimed while media is gen-2: %+v", p)
+	}
+}
+
+// Generation-0 unlinked rows remain claimable (legacy path preserved).
+func TestClaimEligibleKeepsLegacyGenerationZeroOnAdvancedMedia(t *testing.T) {
+	db := openEligibilityDB(t)
+	_, err := db.Exec(`INSERT INTO library(id,name,type,path) VALUES(1,'l','video','/l'); INSERT INTO media(id,library_id,file_id,file_type,ingest_generation,publication_state) VALUES(10,1,'f','video',2,'published'); INSERT INTO post_ingest_task(id,media_id,ingest_run_id,ingest_step_id,generation,task_type,status,max_attempts) VALUES(40,10,NULL,NULL,0,'subtitle','waiting',4)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := ClaimEligible(context.Background(), db, ClaimRequest{Family: QueuePostIngest, TaskType: "subtitle", Owner: "worker", Registry: NewCapabilityMatrix([]string{"subtitle"})})
+	if err != nil || p == nil || p.QueueID != 40 || p.Generation.Int64 != 0 {
+		t.Fatalf("payload=%+v err=%v", p, err)
+	}
+}
+
 func TestClaimEligibleUncertainCommitReconcilesPosterRepair(t *testing.T) {
 	db := openEligibilityDB(t)
 	_, err := db.Exec(`INSERT INTO library(id,name,type,path) VALUES(1,'l','video','/l'); INSERT INTO media(id,library_id,file_id,file_type,ingest_generation,publication_state,published_at) VALUES(10,1,'f','video',1,'published',CURRENT_TIMESTAMP); INSERT INTO media_ingest_run(id,media_id,generation,reason,status,config_snapshot_json,policy_version) VALUES(20,10,1,'repair','published','{}',2); INSERT INTO post_ingest_task(id,media_id,ingest_run_id,ingest_step_id,generation,task_type,status,max_attempts) VALUES(40,10,20,NULL,1,'poster_repair','waiting',4)`)

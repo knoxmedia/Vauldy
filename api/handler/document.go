@@ -393,18 +393,20 @@ func (h *Handler) ServeDocumentCover(c *gin.Context) {
 		return
 	}
 	if enc, ok := storage.ResolveDerivedEncPath(h.App.DB, h.derivedBaseDir(), id, "doc_cover", "cover.jpg"); ok {
-		h.serveDerivedAssetKind(c, id, enc, "image/jpeg", "doc_cover", "cover.jpg")
+		h.serveDerivedAssetWithCache(c, id, enc, "image/jpeg", "doc_cover", "cover.jpg", "private, max-age=60")
 		return
 	}
 	cache := h.documentCoverPath(id)
 	if st, err := os.Stat(cache); err == nil && !st.IsDir() && st.Size() > 0 {
-		h.serveDerivedAsset(c, id, cache, "image/jpeg")
+		// Short cache: covers may be generated after first page load; avoid
+		// pinning a placeholder SVG for an hour in the browser.
+		h.serveDerivedAssetWithCache(c, id, cache, "image/jpeg", "", "", "private, max-age=60")
 		return
 	}
 	// LibreOffice may write preview.jpg before copy/rename completes.
 	previewJPEG := filepath.Join(filepath.Dir(h.documentCoverPath(id)), "preview.jpg")
 	if st, err := os.Stat(previewJPEG); err == nil && !st.IsDir() && st.Size() > 0 {
-		h.serveDerivedAsset(c, id, previewJPEG, "image/jpeg")
+		h.serveDerivedAssetWithCache(c, id, previewJPEG, "image/jpeg", "", "", "private, max-age=60")
 		return
 	}
 	var filePath, format sql.NullString
@@ -442,7 +444,7 @@ func (h *Handler) documentCoverPath(id int64) string {
 
 func (h *Handler) serveDocumentPlaceholder(c *gin.Context, format string) {
 	c.Header("Content-Type", "image/svg+xml")
-	c.Header("Cache-Control", "public, max-age=3600")
+	c.Header("Cache-Control", "private, max-age=60")
 	label := strings.ToUpper(firstNonEmpty(format, "DOC"))
 	if len(label) > 8 {
 		label = label[:8]

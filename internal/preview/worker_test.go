@@ -4,6 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+	"image"
+	"image/color"
+	"image/jpeg"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -262,7 +266,7 @@ func TestRunSuccessUpdatesReadyAndWritesFiles(t *testing.T) {
 	previewDir := t.TempDir()
 	w := NewWorker(db, nil, nil, "ffmpeg", previewDir)
 	w.runFFmpeg = func(_ context.Context, _ *sql.DB, _ *keystore.Vault, _ string, _ int64, _ string, _ float64, _ float64, _ []string, post []string, _ string) ([]byte, error) {
-		return nil, os.WriteFile(post[len(post)-1], []byte("sprite"), 0o644)
+		return mockSprite(post)
 	}
 
 	err = w.run(context.Background(), 201, "input.mp4", 25, 10, 3)
@@ -375,7 +379,7 @@ func TestStartOnceSameMediaIDRunsOnlyOneWorker(t *testing.T) {
 		counterMu.Unlock()
 		started <- struct{}{}
 		time.Sleep(100 * time.Millisecond)
-		return nil, os.WriteFile(post[len(post)-1], []byte("sprite"), 0o644)
+		return mockSprite(post)
 	}
 
 	ctx := context.Background()
@@ -424,7 +428,7 @@ func TestStartOnceDifferentMediaIDCanRunConcurrently(t *testing.T) {
 		counterMu.Unlock()
 		started <- struct{}{}
 		time.Sleep(100 * time.Millisecond)
-		return nil, os.WriteFile(post[len(post)-1], []byte("sprite"), 0o644)
+		return mockSprite(post)
 	}
 
 	ctx := context.Background()
@@ -616,10 +620,7 @@ func TestRunOneUsesPreferredPathAndContext(t *testing.T) {
 		if gotPath != input {
 			t.Errorf("input=%q want preferred %q", gotPath, input)
 		}
-		if err := os.WriteFile(post[len(post)-1], []byte("sprite"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		return nil, nil
+		return mockSprite(post)
 	}
 	if err := w.RunOne(ctx, 504); err != nil {
 		t.Fatalf("RunOne: %v", err)
@@ -758,7 +759,7 @@ func TestWorker_RunOneReturnsReadyPersistenceError(t *testing.T) {
 
 	w := NewWorker(db, nil, nil, "ffmpeg", t.TempDir())
 	w.runFFmpeg = func(_ context.Context, _ *sql.DB, _ *keystore.Vault, _ string, _ int64, _ string, _ float64, _ float64, _ []string, post []string, _ string) ([]byte, error) {
-		return nil, os.WriteFile(post[len(post)-1], []byte("sprite"), 0o644)
+		return mockSprite(post)
 	}
 	err := w.RunOne(context.Background(), 508)
 	if err == nil || !strings.Contains(err.Error(), "ready blocked") {
@@ -825,12 +826,10 @@ func TestRunOneStaleCommitGuardPreservesPublishedPreview(t *testing.T) {
 	runnerDone := make(chan struct{})
 	release := make(chan struct{})
 	w.runFFmpeg = func(_ context.Context, _ *sql.DB, _ *keystore.Vault, _ string, _ int64, _ string, _ float64, _ float64, _ []string, post []string, _ string) ([]byte, error) {
-		if err := os.WriteFile(post[len(post)-1], []byte("new sprite"), 0644); err != nil {
-			return nil, err
-		}
+		out, err := mockSprite(post)
 		close(runnerDone)
 		<-release
-		return nil, nil
+		return out, err
 	}
 	stale := false
 	ctx := WithCommitGuard(context.Background(), func(context.Context) error {
@@ -884,7 +883,7 @@ func TestRunOneTxGuardTakeoverRollsBackPreviewPair(t *testing.T) {
 	_, _ = db.Exec(`INSERT INTO preview_task(media_id,status,interval_sec,thumb_count,sprite_path,vtt_path) VALUES(902,'waiting',10,3,?,?)`, sprite, vtt)
 	w := NewWorker(db, nil, nil, "ffmpeg", base)
 	w.runFFmpeg = func(_ context.Context, _ *sql.DB, _ *keystore.Vault, _ string, _ int64, _ string, _ float64, _ float64, _ []string, post []string, _ string) ([]byte, error) {
-		return nil, os.WriteFile(post[len(post)-1], []byte("new sprite"), 0644)
+		return mockSprite(post)
 	}
 	ctx := WithCommitGuardTx(context.Background(), func(context.Context, *sql.Tx) error { return errors.New("tx takeover") })
 	err := w.RunOne(ctx, 902)
@@ -896,5 +895,123 @@ func TestRunOneTxGuardTakeoverRollsBackPreviewPair(t *testing.T) {
 	}
 	if got, _ := os.ReadFile(vtt); string(got) != "old vtt" {
 		t.Fatalf("vtt=%q", got)
+	}
+}
+
+func mockSprite(post []string) ([]byte, error) {
+	f, err := os.Create(post[len(post)-1])
+	if err != nil {
+		return nil, err
+	}
+	err = jpeg.Encode(f, image.NewGray(image.Rect(0, 0, SpriteCols*ThumbWidth, ThumbHeight)), nil)
+	return []byte("[Parsed_showinfo_3 @ test] n: 0 pts: 0\n[Parsed_showinfo_3 @ test] n: 1 pts: 10000\n[Parsed_showinfo_3 @ test] n: 2 pts: 20000"), errors.Join(err, f.Close())
+}
+
+func TestCaptureSpriteFallback(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		attempts int
+		fails    bool
+	}{
+		{"ok", 1, false},
+		{"unsupported", 2, false},
+		{"missing sample", 2, false},
+		{"bad jpeg", 2, false},
+		{"both incomplete", 2, true},
+		{"storage", 1, true},
+		{"cancel", 1, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := NewWorker(nil, nil, nil, "ffmpeg", t.TempDir())
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			calls := 0
+			w.runFFmpeg = func(_ context.Context, _ *sql.DB, _ *keystore.Vault, _ string, _ int64, _ string, _ float64, _ float64, pre, post []string, _ string) ([]byte, error) {
+				calls++
+				if calls == 1 && !strings.HasPrefix(strings.Join(pre, " "), "-skip_frame nokey") || calls == 2 && len(pre) != 0 {
+					t.Fatalf("attempt %d: pre=%v", calls, pre)
+				}
+				if calls == 2 {
+					if _, err := os.Stat(post[len(post)-1]); !os.IsNotExist(err) {
+						t.Fatal("staged sprite survived retry")
+					}
+					if tc.name != "both incomplete" {
+						return mockSprite(post)
+					}
+				}
+				switch tc.name {
+				case "unsupported":
+					return []byte("Unrecognized option 'skip_frame'"), errors.New("unsupported")
+				case "missing sample", "both incomplete":
+					_, err := mockSprite(post)
+					return []byte("[Parsed_showinfo_3 @ test] n: 1 pts: 1"), err
+				case "bad jpeg":
+					return []byte("[Parsed_showinfo_3 @ test] n: 0 pts: 0\n[Parsed_showinfo_3 @ test] n: 1 pts: 10000\n[Parsed_showinfo_3 @ test] n: 2 pts: 20000"), os.WriteFile(post[len(post)-1], []byte("bad"), 0600)
+				case "storage":
+					return []byte("No space left on device"), errors.New("write")
+				case "cancel":
+					cancel()
+					return nil, nil
+				}
+				return mockSprite(post)
+			}
+			err := w.captureSprite(ctx, 1, "input.mp4", 25, 10, 3, filepath.Join(w.PreviewDir, "stage.jpg"))
+			if (err != nil) != tc.fails || calls != tc.attempts {
+				t.Fatalf("attempts=%d err=%v", calls, err)
+			}
+		})
+	}
+}
+
+func TestReorderHEVCPreview(t *testing.T) {
+	// HEVC keyframes can be delivered in decode order rather than presentation order.
+	log := []byte("[Parsed_showinfo_3 @ x] n: 0 pts: 10000\n[Parsed_showinfo_3 @ x] n: 1 pts: 0\n[Parsed_showinfo_3 @ x] n: 2 pts: 29792\n[Parsed_showinfo_3 @ x] n: 3 pts: 19875")
+	path := filepath.Join(t.TempDir(), "sprite.jpg")
+	img := image.NewGray(image.Rect(0, 0, SpriteCols*ThumbWidth, ThumbHeight))
+	for i, shade := range []uint8{90, 30, 210, 150} {
+		for y := 0; y < ThumbHeight; y++ {
+			for x := 0; x < ThumbWidth; x++ {
+				img.SetGray(i*ThumbWidth+x, y, color.Gray{Y: shade})
+			}
+		}
+	}
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = errors.Join(jpeg.Encode(f, img, nil), f.Close()); err != nil {
+		t.Fatal(err)
+	}
+	if err = checkSprite(path, log, 4, 1, 10); err != nil {
+		t.Fatal(err)
+	}
+	f, err = os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	got, err := jpeg.Decode(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []int{30, 90, 150, 210} {
+		shade := int(color.GrayModel.Convert(got.At(i*ThumbWidth+80, 45)).(color.Gray).Y)
+		if shade < want-3 || shade > want+3 {
+			t.Fatalf("slot %d: gray=%d want %d", i, shade, want)
+		}
+	}
+	if _, err = sampleOrder([]byte(strings.Replace(string(log), "29792", "20000", 1)), 4, 10); err == nil {
+		t.Fatal("accepted two samples for same slot")
+	}
+}
+
+func TestSampleOrderAtPreviewLimit(t *testing.T) {
+	var log strings.Builder
+	for i := 0; i < maxThumbCount; i++ {
+		fmt.Fprintf(&log, "[Parsed_showinfo_3 @ test] n:%4d pts:%7d pts_time:%d\n", i, i*10000, i*10)
+	}
+	order, err := sampleOrder([]byte(log.String()), maxThumbCount, 10)
+	if err != nil || len(order) != maxThumbCount {
+		t.Fatalf("samples=%d err=%v", len(order), err)
 	}
 }

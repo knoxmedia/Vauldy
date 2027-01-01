@@ -23,6 +23,7 @@ import {
   fetchDocumentNodes,
   fetchDocuments,
   fetchRecentDocuments,
+  withAccessToken,
 } from "../api/client";
 import { useAuthStore } from "../store/auth";
 import { useT } from "../i18n";
@@ -363,6 +364,25 @@ export default function DocumentBrowse({ libraryId, libraryName, signal }: Props
 
   const openReader = (id: number) => nav(`/reader/${id}`);
 
+  /** Prefer API cover_url; on failure retry once with a cache-buster so a stale 404/placeholder cannot stick. */
+  const coverSrc = (doc: DocumentItem) =>
+    withAccessToken(doc.cover_url || documentCoverSrc(doc.id, token));
+  const onCoverError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    if (!img.dataset.coverRetried) {
+      img.dataset.coverRetried = "1";
+      const sep = img.src.includes("?") ? "&" : "?";
+      img.src = `${img.src}${sep}cb=${Date.now()}`;
+      return;
+    }
+    img.dataset.coverRetried = "";
+    img.src = withAccessToken(documentCoverSrc(docIdFromSrc(img.src) || 0, token));
+  };
+  const docIdFromSrc = (src: string) => {
+    const m = src.match(/\/media\/(\d+)\//);
+    return m ? Number(m[1]) : 0;
+  };
+
   const renderGrid = () => (
     <div className={styles.grid}>
       {items.map((doc) => (
@@ -371,7 +391,7 @@ export default function DocumentBrowse({ libraryId, libraryName, signal }: Props
             <Checkbox checked={selected.has(doc.id)} onChange={() => toggleSelect(doc.id)} />
           </div>
           <div className={styles.cover} onClick={() => openReader(doc.id)}>
-            <img src={documentCoverSrc(doc.id, token)} alt="" loading="lazy" />
+            <img src={coverSrc(doc)} alt="" loading="lazy" decoding="async" onError={onCoverError} />
           </div>
           <div className={styles.cardBody} onClick={() => openReader(doc.id)}>
             <div className={styles.cardTitle}>{doc.title || t("pages.document_browse.untitled")}</div>
@@ -389,7 +409,13 @@ export default function DocumentBrowse({ libraryId, libraryName, signal }: Props
       {items.map((doc) => (
         <div key={doc.id} className={styles.listRow} onClick={() => openReader(doc.id)}>
           <Checkbox checked={selected.has(doc.id)} onClick={(e) => e.stopPropagation()} onChange={() => toggleSelect(doc.id)} />
-          <img className={styles.listThumb} src={documentCoverSrc(doc.id, token)} alt="" />
+          <img
+            className={styles.listThumb}
+            src={coverSrc(doc)}
+            alt=""
+            decoding="async"
+            onError={onCoverError}
+          />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontWeight: 500 }}>{doc.title}</div>
             <div style={{ fontSize: 12, color: "rgba(255,255,255,0.5)" }}>

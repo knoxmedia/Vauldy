@@ -449,7 +449,7 @@ func (h *Handler) buildTranscodeConfig(s *session.Session, startTime float64) se
 // generateMasterM3U8 produces a complete VOD-style media playlist.
 // It lists ALL segments (0..totalSegments-1) with absolute URLs plus access_token.
 func (h *Handler) generateMasterM3U8(s *session.Session, c *gin.Context) string {
-	base := fmt.Sprintf("http://%s", c.Request.Host)
+	base := h.absoluteBase(c)
 	sessionURL := fmt.Sprintf("%s/api/v1/jit/session/%s", base, s.ID)
 
 	qs := jitPlaylistQuery(c, s.MediaID)

@@ -85,12 +85,12 @@ export default function TaskManagerPage() {
 
   return (
     <main role="main" aria-label={t("tasks.control.page_title")}>
-      <h1 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16, color: "#d9d9d9" }}>
+      <h1 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16, color: "var(--knox-text)" }}>
         {t("tasks.control.page_title")}
       </h1>
 
       {registryLoading && (
-        <div style={{ padding: 40, textAlign: "center", color: "#888" }}>
+        <div style={{ padding: 40, textAlign: "center", color: "var(--knox-text-muted)" }}>
           {t("tasks.control.loading_registry")}
         </div>
       )}

@@ -391,8 +391,20 @@ func (h *Handler) ServeArtistArtwork(c *gin.Context) {
 		c.Status(http.StatusNotFound)
 		return
 	}
-	if !h.requireSpecializedAggregateAccess(c, libID) {
+	folders, ok := h.specializedAggregateReadFolders(c, libID)
+	if !ok {
 		return
+	}
+	if len(folders) > 0 {
+		visible, visibleErr := h.artistVisibleToFolders(ctx, artistID, folders)
+		if visibleErr != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": visibleErr.Error()})
+			return
+		}
+		if !visible {
+			c.Status(http.StatusNotFound)
+			return
+		}
 	}
 	stored := strings.TrimSpace(artworkPath.String)
 	if strings.HasPrefix(stored, "http://") || strings.HasPrefix(stored, "https://") {

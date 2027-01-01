@@ -105,7 +105,7 @@ export default function AddToFavoriteFolderPickerModal({
           <Spin />
         </div>
       ) : folders.length === 0 ? (
-        <div style={{ textAlign: "center", color: "#888", padding: "16px 0 8px" }}>
+        <div style={{ textAlign: "center", color: "var(--knox-text-muted)", padding: "16px 0 8px" }}>
           {t("components.add_to_favorite_folder_picker_modal.empty_create_below")}
         </div>
       ) : (
@@ -130,7 +130,7 @@ export default function AddToFavoriteFolderPickerModal({
                     style={{
                       width: 44,
                       height: 44,
-                      background: "linear-gradient(135deg, #2a2a3a 0%, #1a1a24 100%)",
+                      background: "linear-gradient(135deg, var(--knox-bg-tint-strong) 0%, var(--knox-bg-tint) 100%)",
                       borderRadius: 6,
                       overflow: "hidden",
                       flexShrink: 0,
@@ -148,7 +148,7 @@ export default function AddToFavoriteFolderPickerModal({
                     style={{
                       flex: 1,
                       minWidth: 0,
-                      color: "#e6edf3",
+                      color: "var(--knox-text)",
                       fontSize: 14,
                       fontWeight: 500,
                       whiteSpace: "nowrap",
@@ -165,7 +165,7 @@ export default function AddToFavoriteFolderPickerModal({
         />
       )}
 
-      <div style={{ display: "flex", gap: 8, borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 12 }}>
+      <div style={{ display: "flex", gap: 8, borderTop: "1px solid var(--knox-border-soft)", paddingTop: 12 }}>
         <Input
           placeholder={t("components.add_to_favorite_folder_picker_modal.create_placeholder")}
           value={newName}

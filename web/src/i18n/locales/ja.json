@@ -167,6 +167,8 @@
     "open_nav_aria": "ナビゲーションを開く",
     "console_tooltip": "管理コンソール",
     "console_aria": "管理コンソール",
+    "theme_to_light": "ライトモードに切り替え",
+    "theme_to_dark": "ダークモードに切り替え",
     "pin_sider": "サイドバーを固定",
     "hide_sider": "サイドバーを閉じる",
     "icon_only": "アイコンのみ表示",
@@ -1800,7 +1802,14 @@
     "save_failed": "保存に失敗しました",
     "saved": "保存しました",
     "imported": "インポート成功",
-    "import_failed": "インポート失敗"
+    "import_failed": "インポート失敗",
+    "delete_subtitle": "字幕を削除",
+    "delete_subtitle_confirm_title": "インポート字幕を削除しますか？",
+    "delete_subtitle_confirm": "現在のインポート字幕トラックとすべてのキューを削除します。この操作は元に戻せません。",
+    "delete_subtitle_ok": "削除",
+    "delete_disabled_hint": "インポートした字幕のみ削除できます",
+    "deleted": "字幕を削除しました",
+    "delete_failed": "削除に失敗しました"
   },
   "components": {
     "now_playing_indicator": {

@@ -8,7 +8,7 @@
 .sidebar {
   width: 240px;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--knox-bg-hover);
   border-radius: 8px;
   padding: 12px;
   overflow: auto;
@@ -30,7 +30,7 @@
 
 .breadcrumb {
   margin-bottom: 12px;
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--knox-text-secondary);
   font-size: 13px;
 }
 
@@ -44,7 +44,7 @@
   cursor: pointer;
   border-radius: 0 0 8px 8px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--knox-bg-hover);
   transition: transform 0.15s, box-shadow 0.15s;
   position: relative;
 }
@@ -56,7 +56,7 @@
 
 .cover {
   aspect-ratio: 3 / 4;
-  background: #1a2030;
+  background: var(--knox-bg-tint);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -88,7 +88,7 @@
 
 .cardMeta {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--knox-text-muted);
   margin-top: 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -116,7 +116,7 @@
 }
 
 .listRow:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--knox-bg-hover);
 }
 
 .listThumb {
@@ -124,7 +124,7 @@
   height: 48px;
   border-radius: 0 0 4px 4px;
   object-fit: cover;
-  background: #1a2030;
+  background: var(--knox-bg-tint);
   flex-shrink: 0;
 }
 
@@ -153,7 +153,7 @@
 }
 
 .treeItem:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--knox-bg-hover);
 }
 
 .folderTree {
@@ -162,7 +162,7 @@
 
 .folderTree :global(.ant-tree) {
   background: transparent;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--knox-text-secondary);
 }
 
 .folderTree :global(.ant-tree-node-content-wrapper) {
@@ -178,7 +178,7 @@
 
 .folderTree :global(.ant-tree-switcher),
 .folderTree :global(.ant-tree-iconEle) {
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--knox-text-secondary);
 }
 
 .treeLoading {
@@ -192,7 +192,7 @@
 }
 
 .treeEmpty :global(.ant-empty-description) {
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
 }
 
 .emptyWrap {

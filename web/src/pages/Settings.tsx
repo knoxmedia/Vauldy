@@ -11,6 +11,7 @@ import {
   uploadUserAvatar,
 } from "../api/client";
 import { languageOptions, resolveLocale, useT, type TranslateFn } from "../i18n";
+import { withContext } from "../lib/contextPath";
 import { defaultPlayerPrefs, normalizePlayerPrefs, type PlayerPrefs } from "../lib/playerPrefs";
 import { isAdminRole, useAuthStore } from "../store/auth";
 import { getCroppedCircularPngBlob } from "../utils/cropImage";
@@ -179,7 +180,7 @@ export default function SettingsPage() {
       setCrop({ x: 0, y: 0 });
       setCroppedAreaPixels(null);
     } else if (avatarUrl) {
-      setImgSrc(avatarUrl);
+      setImgSrc(withContext(avatarUrl));
       setZoom(1);
       setCrop({ x: 0, y: 0 });
     }
@@ -351,7 +352,7 @@ export default function SettingsPage() {
             <div className={styles.label}>{t("settings.avatar.label")}</div>
             <div className={styles.avatarCircle}>
               {avatarUrl ? (
-                <img src={avatarUrl} alt="" />
+                <img src={withContext(avatarUrl)} alt="" />
               ) : (
                 <div
                   style={{
@@ -361,7 +362,7 @@ export default function SettingsPage() {
                     alignItems: "center",
                     justifyContent: "center",
                     fontSize: 28,
-                    color: "#bbb",
+                    color: "var(--knox-text-secondary)",
                   }}
                 >
                   {(username || "?").slice(0, 1).toUpperCase()}
@@ -398,12 +399,12 @@ export default function SettingsPage() {
                   />
                 ) : (
                   <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <span style={{ color: "#666", fontSize: 13 }}>{t("settings.avatar.no_photo")}</span>
+                    <span style={{ color: "var(--knox-text-muted)", fontSize: 13 }}>{t("settings.avatar.no_photo")}</span>
                   </div>
                 )}
               </div>
               <div className={styles.slider}>
-                <span style={{ color: "#888", fontSize: 12 }}>−</span>
+                <span style={{ color: "var(--knox-text-muted)", fontSize: 12 }}>−</span>
                 <input
                   type="range"
                   min={1}
@@ -412,7 +413,7 @@ export default function SettingsPage() {
                   value={zoom}
                   onChange={(e) => setZoom(Number(e.target.value))}
                 />
-                <span style={{ color: "#888", fontSize: 12 }}>+</span>
+                <span style={{ color: "var(--knox-text-muted)", fontSize: 12 }}>+</span>
               </div>
             </div>
             <div className={styles.avatarSide}>

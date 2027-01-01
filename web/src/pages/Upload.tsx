@@ -1,7 +1,19 @@
 import { Button, Form, Input, Modal, Select, Space, Upload as AntUpload, message } from "antd";
 import { InboxOutlined } from "@ant-design/icons";
 import { useEffect, useMemo, useState } from "react";
-import { api, createUploadDirectory, fetchLibraries, fetchMedia, type Library } from "../api/client";
+import {
+  api,
+  createUploadDirectory,
+  fetchLibraries,
+  fetchMedia,
+  fetchUploadExtensions,
+  type Library,
+} from "../api/client";
+import {
+  DEFAULT_UPLOAD_EXTENSIONS,
+  uploadAcceptForLibraryType,
+  type UploadExtensionLists,
+} from "../lib/uploadAccept";
 import { useT } from "../i18n";
 
 type UploadTargetOption = {
@@ -20,10 +32,39 @@ export default function UploadPage() {
   const [creatingDir, setCreatingDir] = useState(false);
   const [newDirOpen, setNewDirOpen] = useState(false);
   const [newDirName, setNewDirName] = useState("");
+  const [extLists, setExtLists] = useState<UploadExtensionLists>(DEFAULT_UPLOAD_EXTENSIONS);
   const selectedTarget = useMemo(
     () => targetOptions.find((x) => x.value === selectedTargetValue),
     [targetOptions, selectedTargetValue]
   );
+  const selectedLibraryType = useMemo(
+    () => libs.find((l) => l.id === selectedTarget?.libraryId)?.type,
+    [libs, selectedTarget?.libraryId]
+  );
+  const uploadAccept = useMemo(
+    () => uploadAcceptForLibraryType(selectedLibraryType, extLists),
+    [selectedLibraryType, extLists]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchUploadExtensions()
+      .then((exts) => {
+        if (cancelled) return;
+        setExtLists({
+          video: exts.video || [],
+          audio: exts.audio || [],
+          image: exts.image || [],
+          document: exts.document || [],
+        });
+      })
+      .catch(() => {
+        /* keep built-in defaults */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!selectedTargetValue) return;
@@ -119,6 +160,7 @@ export default function UploadPage() {
           <AntUpload.Dragger
             name="file"
             multiple={false}
+            accept={uploadAccept}
             customRequest={async (opt) => {
               try {
                 const fd = new FormData();

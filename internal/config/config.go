@@ -194,16 +194,16 @@ func defaultPostIngestGlobalForCPU(cpu int) int {
 }
 
 type PostIngestConfig struct {
-	MaxConcurrent                     int     `yaml:"max_concurrent"`
-	PosterMaxConcurrent               int     `yaml:"poster_max_concurrent"`
-	PreviewMaxConcurrent              int     `yaml:"preview_max_concurrent"`
-	SubtitleMaxConcurrent             int     `yaml:"subtitle_max_concurrent"`
-	SubtitleTimeoutRealtimeFactor     float64 `yaml:"subtitle_timeout_realtime_factor"`
-	maxConcurrentSet                  bool
-	posterMaxConcurrentSet            bool
-	previewMaxConcurrentSet           bool
-	subtitleMaxConcurrentSet          bool
-	subtitleTimeoutRealtimeFactorSet  bool
+	MaxConcurrent                    int     `yaml:"max_concurrent"`
+	PosterMaxConcurrent              int     `yaml:"poster_max_concurrent"`
+	PreviewMaxConcurrent             int     `yaml:"preview_max_concurrent"`
+	SubtitleMaxConcurrent            int     `yaml:"subtitle_max_concurrent"`
+	SubtitleTimeoutRealtimeFactor    float64 `yaml:"subtitle_timeout_realtime_factor"`
+	maxConcurrentSet                 bool
+	posterMaxConcurrentSet           bool
+	previewMaxConcurrentSet          bool
+	subtitleMaxConcurrentSet         bool
+	subtitleTimeoutRealtimeFactorSet bool
 }
 
 func (c *PostIngestConfig) UnmarshalYAML(node *yaml.Node) error {
@@ -386,7 +386,7 @@ const compiledIngestDefaultMaxConcurrent = 3
 // IngestConfig controls the ingest worker concurrency and internal lease timing.
 type IngestConfig struct {
 	// MaxConcurrent bounds simultaneous hash/probe/publication workers. Default 3; valid [1,32].
-	MaxConcurrent int `yaml:"max_concurrent"`
+	MaxConcurrent    int `yaml:"max_concurrent"`
 	maxConcurrentSet bool
 }
 
@@ -421,15 +421,16 @@ func (c *Config) normalizeIngest() {
 	}
 }
 
-func defaultIngestLeaseSeconds() int       { return 120 }
-func defaultIngestHeartbeatSeconds() int    { return 30 }
-func defaultIngestStabilitySeconds() int    { return 5 }
+func defaultIngestLeaseSeconds() int          { return 120 }
+func defaultIngestHeartbeatSeconds() int      { return 30 }
+func defaultIngestStabilitySeconds() int      { return 5 }
 func defaultIngestReconciliationSeconds() int { return 60 }
 
 type ServerConfig struct {
-	Host string `yaml:"host"`
-	Port int    `yaml:"port"`
-	Mode string `yaml:"mode"`
+	ContextPath string `yaml:"context_path"`
+	Host        string `yaml:"host"`
+	Port        int    `yaml:"port"`
+	Mode        string `yaml:"mode"`
 	// HLSMultiAudioEnabled controls whether the JIT master playlist may emit
 	// EXT-X-MEDIA TYPE=AUDIO groups for pre-extracted audio tracks. When disabled,
 	// audio is always embedded in the video TS (traditional single-muxed behavior).
@@ -715,6 +716,7 @@ func Load(path string) (*Config, error) {
 	if c.Server.Port == 0 {
 		c.Server.Port = 8200
 	}
+	c.Server.ContextPath = NormalizeContextPath(c.Server.ContextPath)
 	if c.Data.Dir == "" {
 		c.Data.Dir = "./data"
 	}
@@ -986,6 +988,36 @@ func (c *Config) JITContinuousHLSEnabled() bool {
 
 func (c *Config) Addr() string {
 	return fmt.Sprintf("%s:%d", c.Server.Host, c.Server.Port)
+}
+
+// NormalizedContextPath returns the server context path as "" (root) or
+// "/prefix" (leading slash, no trailing slash).
+func (c *Config) NormalizedContextPath() string {
+	if c == nil {
+		return ""
+	}
+	return NormalizeContextPath(c.Server.ContextPath)
+}
+
+// NormalizeContextPath coerces a user-supplied context path to the canonical
+// form used by routing and URL builders: "" or "/prefix" with single slashes.
+func NormalizeContextPath(raw string) string {
+	cp := strings.TrimSpace(raw)
+	if cp == "" || cp == "/" {
+		return ""
+	}
+	// Collapse repeated slashes: "//powermedia//" → "/powermedia".
+	for strings.Contains(cp, "//") {
+		cp = strings.ReplaceAll(cp, "//", "/")
+	}
+	if !strings.HasPrefix(cp, "/") {
+		cp = "/" + cp
+	}
+	cp = strings.TrimRight(cp, "/")
+	if cp == "" || cp == "/" {
+		return ""
+	}
+	return cp
 }
 
 func (c *Config) EnsureDirs() error {

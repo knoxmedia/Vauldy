@@ -16,7 +16,7 @@
   font-size: 15px;
   font-weight: 600;
   margin-bottom: 12px;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--knox-text);
 }
 
 .grid {
@@ -30,7 +30,7 @@
   position: relative;
   border-radius: 8px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--knox-bg-subtle);
   cursor: pointer;
   aspect-ratio: 1;
 }

@@ -336,10 +336,10 @@ export default function MediaImagePickerDialog({
                   onClick={() => setSelectedUrl(c.url)}
                   style={{
                     position: "relative",
-                    border: active ? "2px solid #1677ff" : "1px solid #303030",
+                    border: active ? "2px solid #1677ff" : "1px solid var(--knox-border-strong)",
                     borderRadius: 8,
                     padding: 0,
-                    background: "#1f1f1f",
+                    background: "var(--knox-bg-elevated)",
                     cursor: "pointer",
                     overflow: "hidden",
                     aspectRatio: cellAspect,
@@ -395,7 +395,7 @@ export default function MediaImagePickerDialog({
               style={{
                 border: "1px dashed #1677ff",
                 borderRadius: 8,
-                background: "#1f1f1f",
+                background: "var(--knox-bg-elevated)",
                 cursor: "pointer",
                 aspectRatio: cellAspect,
                 display: "flex",
@@ -403,7 +403,7 @@ export default function MediaImagePickerDialog({
                 alignItems: "center",
                 justifyContent: "center",
                 gap: 6,
-                color: "rgba(255,255,255,0.65)",
+                color: "var(--knox-text-secondary)",
                 padding: 0,
               }}
             >

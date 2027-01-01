@@ -4,7 +4,7 @@
   width: 100vw;
   height: 100vh;
   z-index: 1200;
-  background: #000;
+  background: var(--knox-bg);
   display: flex;
   flex-direction: column;
   animation: photoFadeIn 0.25s ease-out;
@@ -81,20 +81,29 @@
   transform: translateY(-50%);
   width: 48px;
   height: 48px;
-  border: none;
+  border: 1px solid var(--knox-border-soft);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  /* Theme-aware: white icons on a translucent white disc vanish when the
+     lightbox background follows the light theme (--knox-bg ≈ #f5f6f8). */
+  background: var(--knox-bg-elevated);
+  color: var(--knox-text);
   font-size: 20px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 2;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
 .navBtn:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--knox-bg-active);
+  color: var(--knox-text);
+}
+
+.navBtn:focus-visible {
+  outline: 2px solid #4a90d9;
+  outline-offset: 2px;
 }
 
 .navPrev {
@@ -141,7 +150,7 @@
   position: relative;
   border-radius: 8px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--knox-bg-hover);
   cursor: pointer;
   aspect-ratio: 1;
 }
@@ -190,11 +199,11 @@
 }
 
 .mainTabs :global(.ant-tabs-tab) {
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--knox-text-muted);
 }
 
 .mainTabs :global(.ant-tabs-tab-active .ant-tabs-tab-btn) {
-  color: rgba(255, 255, 255, 0.92) !important;
+  color: var(--knox-text-secondary) !important;
 }
 
 .mainTabs :global(.ant-tabs-ink-bar) {
@@ -202,12 +211,12 @@
 }
 
 .libraryName {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--knox-text-secondary);
   font-weight: 600;
 }
 
 .count {
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
 }
 
 .drillHeader {
@@ -220,7 +229,7 @@
 .drillTitle {
   font-size: 16px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--knox-text-secondary);
 }
 
 .drillTitleEditable {
@@ -232,7 +241,7 @@
 }
 
 .drillTitleEditable:hover {
-  color: #fff;
+  color: var(--knox-text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -266,7 +275,7 @@
   font-size: 15px;
   font-weight: 600;
   margin-bottom: 12px;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--knox-text-secondary);
 }
 
 .progressBar {
@@ -277,7 +286,7 @@
   padding: 8px 12px;
   border-radius: 8px;
   background: rgba(74, 144, 217, 0.12);
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--knox-text-secondary);
   font-size: 13px;
 }
 
@@ -308,9 +317,9 @@
 }
 
 .categoryChip {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.75);
+  border: 1px solid var(--knox-border-soft);
+  background: var(--knox-bg-hover);
+  color: var(--knox-text-secondary);
   border-radius: 999px;
   padding: 4px 12px;
   font-size: 13px;
@@ -349,9 +358,9 @@
 }
 
 .tagInput {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #fff;
+  background: var(--knox-bg-hover);
+  border: 1px solid var(--knox-border-soft);
+  color: var(--knox-text);
   border-radius: 4px;
   padding: 4px 8px;
   min-width: 180px;

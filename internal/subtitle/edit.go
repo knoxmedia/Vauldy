@@ -3,7 +3,9 @@ package subtitle
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -12,6 +14,11 @@ import (
 
 	kcrypto "knox-media/internal/crypto"
 	"knox-media/internal/keystore"
+)
+
+var (
+	ErrSubtitleNotFound    = errors.New("subtitle not found")
+	ErrSubtitleNotImported = errors.New("only imported subtitles can be deleted")
 )
 
 // SubtitleCues loads a ready subtitle, parses it, and returns the format name plus
@@ -183,4 +190,46 @@ func formatName(f Format) string {
 	default:
 		return "vtt"
 	}
+}
+
+// DeleteSubtitle removes an imported media_subtitle row and best-effort deletes its VTT artifact.
+func (s *Service) DeleteSubtitle(ctx context.Context, mediaID, subtitleID int64) error {
+	if s == nil || s.DB == nil {
+		return os.ErrInvalid
+	}
+	if mediaID <= 0 || subtitleID <= 0 {
+		return ErrSubtitleNotFound
+	}
+	var kind, vttPath string
+	err := s.DB.QueryRowContext(ctx,
+		`SELECT source_kind, COALESCE(vtt_path,'') FROM media_subtitle WHERE id=? AND media_id=?`,
+		subtitleID, mediaID,
+	).Scan(&kind, &vttPath)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrSubtitleNotFound
+		}
+		return err
+	}
+	if strings.TrimSpace(kind) != "imported" {
+		return ErrSubtitleNotImported
+	}
+	res, err := s.DB.ExecContext(ctx, `DELETE FROM media_subtitle WHERE id=? AND media_id=?`, subtitleID, mediaID)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrSubtitleNotFound
+	}
+	path := strings.TrimSpace(filepath.Clean(vttPath))
+	if path != "" && path != "." {
+		if rmErr := os.Remove(path); rmErr != nil && !os.IsNotExist(rmErr) {
+			log.Printf("subtitle: delete artifact %s: %v", path, rmErr)
+		}
+	}
+	return nil
 }

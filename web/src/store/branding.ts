@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { withContext } from "../lib/contextPath";
 
 export type BrandingState = {
   appName: string;
@@ -34,7 +35,7 @@ export const useBrandingStore = create<BrandingState>((set) => ({
   loaded: false,
   load: async () => {
     try {
-      const res = await fetch("/api/v1/branding");
+      const res = await fetch(withContext("/api/v1/branding"));
       if (!res.ok) return;
       const data = (await res.json()) as { app_name?: string; favicon_url?: string };
       const appName = (data.app_name || DEFAULT_APP_NAME).trim() || DEFAULT_APP_NAME;

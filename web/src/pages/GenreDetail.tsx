@@ -164,7 +164,7 @@ export default function GenreDetailPage() {
           type="text"
           icon={<ArrowLeftOutlined />}
           onClick={() => nav(`/browse?library_id=${libraryId}`)}
-          style={{ color: "rgba(255,255,255,0.65)", marginBottom: 16 }}
+          style={{ color: "var(--knox-text-secondary)", marginBottom: 16 }}
         >
           {t("pages.genre_detail.back_to_library")}
         </Button>
@@ -179,7 +179,7 @@ export default function GenreDetailPage() {
         type="text"
         icon={<ArrowLeftOutlined />}
         onClick={() => nav(`/browse?library_id=${libraryId}`)}
-        style={{ color: "rgba(255,255,255,0.65)", marginBottom: 16 }}
+        style={{ color: "var(--knox-text-secondary)", marginBottom: 16 }}
       >
         {t("pages.genre_detail.back_to_library")}
       </Button>
@@ -191,7 +191,7 @@ export default function GenreDetailPage() {
           </div>
           <div className={md.heroInfo}>
             <Typography.Text type="secondary">{t("pages.genre_detail.kind_genre")}</Typography.Text>
-            <Typography.Title level={2} style={{ color: "#fff", margin: 0 }}>
+            <Typography.Title level={2} style={{ color: "var(--knox-text)", margin: 0 }}>
               {genreName}
             </Typography.Title>
             <div className={musicStyles.albumMetaRow}>
@@ -200,7 +200,7 @@ export default function GenreDetailPage() {
             </div>
             <div style={{ marginTop: 4 }}>
               {[1, 2, 3, 4, 5].map((n) => (
-                <StarOutlined key={n} style={{ color: "rgba(255,255,255,0.25)", marginRight: 4 }} />
+                <StarOutlined key={n} style={{ color: "var(--knox-text-muted)", marginRight: 4 }} />
               ))}
             </div>
             <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
@@ -215,7 +215,7 @@ export default function GenreDetailPage() {
               >
                 {t("pages.genre_detail.play")}
               </Button>
-              <Button type="text" icon={<MoreOutlined />} style={{ color: "rgba(255,255,255,0.65)" }} aria-label={t("pages.genre_detail.more_aria")} />
+              <Button type="text" icon={<MoreOutlined />} style={{ color: "var(--knox-text-secondary)" }} aria-label={t("pages.genre_detail.more_aria")} />
             </div>
           </div>
         </div>

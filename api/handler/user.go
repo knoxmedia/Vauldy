@@ -192,7 +192,9 @@ func (h *Handler) UserHistory(c *gin.Context) {
 		)
 		SELECT p.file_id, p.position, p.update_at, m.id, m.title, m.file_path, m.duration, m.library_id,
 		       COALESCE(p.play_start_at,''), COALESCE(p.play_end_at,''), uc.completed, COALESCE(p.play_count,0),
-		       COALESCE(l.type, '')
+		       COALESCE(l.type, ''), m.file_type, m.ingest_generation,
+		       CASE WHEN mea.status='encrypted' OR lower(m.file_path) LIKE '%.enc' THEN 1 ELSE 0 END,
+		       ` + mediaArtworkSQL + `
 		FROM user_completion uc
 		JOIN play_progress p ON p.id = (
 			SELECT freshest.id FROM play_progress freshest
@@ -202,6 +204,7 @@ func (h *Handler) UserHistory(c *gin.Context) {
 		)
 		INNER JOIN media m ON m.file_id = p.file_id AND m.publication_state IN ('published','degraded')
 		LEFT JOIN library l ON l.id = m.library_id
+		LEFT JOIN media_encrypted_assets mea ON mea.media_id = m.id
 		WHERE uc.completed = 0
 		ORDER BY unixepoch(p.update_at) DESC, p.update_at DESC, p.id DESC
 		LIMIT ` + strconv.Itoa(scanLimit)
@@ -223,8 +226,10 @@ func (h *Handler) UserHistory(c *gin.Context) {
 		var libID sql.NullInt64
 		var playStartAt, playEndAt sql.NullString
 		var completed, playCount sql.NullInt64
-		var libType sql.NullString
-		if err := rows.Scan(&fid, &pos, &upd, &mid, &title, &fpath, &dur, &libID, &playStartAt, &playEndAt, &completed, &playCount, &libType); err != nil {
+		var libType, fileType, poster, backdrop sql.NullString
+		var generation sql.NullInt64
+		var encrypted int
+		if err := rows.Scan(&fid, &pos, &upd, &mid, &title, &fpath, &dur, &libID, &playStartAt, &playEndAt, &completed, &playCount, &libType, &fileType, &generation, &encrypted, &poster, &backdrop); err != nil {
 			continue
 		}
 		if len(libraryTypesFilter) > 0 && !libraryTypeAllowed(libType.String, libraryTypesFilter) {
@@ -255,12 +260,17 @@ func (h *Handler) UserHistory(c *gin.Context) {
 		items = append(items, gin.H{
 			"file_id": fid.String, "position": pos.Int64, "update_at": upd.String,
 			"media_id": mid.Int64, "title": title.String, "file_path": fpath.String,
-			"duration":      dur.Int64,
-			"play_start_at": nullString(playStartAt),
-			"play_end_at":   nullString(playEndAt),
-			"completed":     completed.Int64,
-			"play_count":    playCount.Int64,
-			"library_type":  strings.TrimSpace(libType.String),
+			"duration":          dur.Int64,
+			"play_start_at":     nullString(playStartAt),
+			"play_end_at":       nullString(playEndAt),
+			"completed":         completed.Int64,
+			"play_count":        playCount.Int64,
+			"library_type":      strings.TrimSpace(libType.String),
+			"file_type":         fileType.String,
+			"poster_url":        poster.String,
+			"backdrop_url":      backdrop.String,
+			"encrypted_asset":   encrypted == 1,
+			"ingest_generation": generation.Int64,
 		})
 	}
 	c.JSON(http.StatusOK, gin.H{"items": items})

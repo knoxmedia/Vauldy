@@ -58,12 +58,15 @@ import SystemOptionsPage from "./pages/SystemOptions";
 import RequireAuth from "./routes/RequireAuth";
 import RequireAdmin from "./routes/RequireAdmin";
 import { fetchUserInfo, logout } from "./api/client";
+import { withContext } from "./lib/contextPath";
 import { defaultPlayerPrefs, normalizePlayerPrefs } from "./lib/playerPrefs";
 import { isAdminRole, useAuthStore } from "./store/auth";
+import { useThemeStore } from "./store/theme";
 import MainNav from "./components/MainNav";
 import MusicPlayerBar from "./components/MusicPlayerBar";
 import ScrollToTopFab from "./components/ScrollToTopFab";
 import SearchHeaderControls from "./components/SearchHeaderControls";
+import ThemeToggle from "./components/ThemeToggle";
 import { SubtitleProofreadDialog } from "./components/SubtitleProofreadDialog";
 import { LyricProofreadDialog } from "./components/LyricProofreadDialog";
 import { useMusicPlayerStore } from "./store/musicPlayer";
@@ -137,6 +140,7 @@ function MainShell() {
   const isHomeRoute = loc.pathname === "/" || loc.pathname === "";
   const isSearchRoute = loc.pathname.startsWith("/search");
   const musicPlayerActive = useMusicPlayerStore((s) => s.active);
+  const themeMode = useThemeStore((s) => s.theme);
   const contentRef = useRef<HTMLElement>(null);
 
   const [mode, setModeState] = useState<SidebarMode>(() => readSidebarMode());
@@ -224,7 +228,7 @@ function MainShell() {
 
   return (
     <LibraryRequestScopeProvider>
-    <Layout className="app-shell" style={{ background: "#000" }}>
+    <Layout className="app-shell" style={{ background: "var(--knox-bg)" }}>
       <ProfileSync />
       {!isImmersiveRoute && mode !== "hidden" && (
         <Sider
@@ -241,7 +245,7 @@ function MainShell() {
             setAutoCollapseOnLeave(true);
             setMode("expanded");
           }}
-          theme="dark"
+          theme={themeMode === "dark" ? "dark" : "light"}
           trigger={null}
           onMouseLeave={() => {
             if (autoCollapseOnLeave && mode === "expanded") {
@@ -257,7 +261,7 @@ function MainShell() {
                 type="text"
                 size="small"
                 className="app-sider-collapsed-open-btn"
-                icon={<MenuOutlined style={{ color: "#aaa" }} />}
+                icon={<MenuOutlined style={{ color: "var(--knox-text-muted)" }} />}
                 onClick={() => {
                   setAutoCollapseOnLeave(true);
                   setMode("expanded");
@@ -270,7 +274,7 @@ function MainShell() {
                   type="text"
                   size="small"
                   className="app-sider-mode-btn"
-                  icon={<MenuOutlined style={{ color: "#aaa" }} />}
+                  icon={<MenuOutlined style={{ color: "var(--knox-text-muted)" }} />}
                   onClick={() => {
                     setAutoCollapseOnLeave(false);
                     setMode("collapsed");
@@ -288,7 +292,7 @@ function MainShell() {
                       type="text"
                       size="small"
                       className="app-sider-pin-btn"
-                      icon={<PushpinOutlined style={{ color: "#aaa" }} />}
+                      icon={<PushpinOutlined style={{ color: "var(--knox-text-muted)" }} />}
                       onClick={() => {
                         setAutoCollapseOnLeave(false);
                         setMode("expanded");
@@ -302,7 +306,7 @@ function MainShell() {
                     type="text"
                     size="small"
                     className="app-sider-close-btn"
-                    icon={<CloseOutlined style={{ color: "#aaa" }} />}
+                    icon={<CloseOutlined style={{ color: "var(--knox-text-muted)" }} />}
                     onClick={() => setMode("hidden")}
                     aria-label={t("shell.hide_sider")}
                   />
@@ -320,8 +324,8 @@ function MainShell() {
           className="app-top-header app-shell-header"
           style={{
             padding: 0,
-            background: "#0a0a0a",
-            borderBottom: "1px solid #1f1f1f",
+            background: "var(--knox-bg-header)",
+            borderBottom: "1px solid var(--knox-border)",
             height: 64,
             lineHeight: "normal",
           }}
@@ -338,7 +342,7 @@ function MainShell() {
                     type="text"
                     className="app-hidden-nav-open-btn"
                     aria-label={t("shell.open_nav_aria")}
-                    icon={<MenuOutlined style={{ fontSize: 22, color: "#fff" }} />}
+                    icon={<MenuOutlined style={{ fontSize: 22, color: "var(--knox-text)" }} />}
                     onClick={() => setDrawerOpen(true)}
                   />
                   {isHomeRoute ? (
@@ -381,11 +385,12 @@ function MainShell() {
             </div>
             <div className="app-header-right app-shell-header-right">
               <Space size="middle">
+                <ThemeToggle />
                 {admin && (
                   <Tooltip title={t("shell.console_tooltip")}>
                     <Button
                       type="text"
-                      icon={<SettingOutlined style={{ fontSize: 20, color: "#00a4dc" }} />}
+                      icon={<SettingOutlined style={{ fontSize: 20, color: "var(--knox-accent-link)" }} />}
                       aria-label={t("shell.console_aria")}
                       onClick={() => nav("/console")}
                     />
@@ -399,8 +404,8 @@ function MainShell() {
                   <span className="app-shell-avatar-wrap" role="button" tabIndex={0}>
                     <Avatar
                       size="default"
-                      src={avatarUrl || undefined}
-                      style={{ backgroundColor: "#00a4dc", cursor: "pointer" }}
+                      src={avatarUrl ? withContext(avatarUrl) : undefined}
+                      style={{ backgroundColor: "var(--knox-accent-link)", cursor: "pointer" }}
                     >
                       {avatarUrl ? null : (username || "?").slice(0, 1).toUpperCase()}
                     </Avatar>
@@ -415,8 +420,8 @@ function MainShell() {
         {!isImmersiveRoute && (
         <Drawer
           title={
-            <span style={{ color: "#fff", display: "inline-flex", alignItems: "center", gap: 8 }}>
-              <PlayCircleOutlined style={{ color: "#00a4dc" }} />
+            <span style={{ color: "var(--knox-text)", display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <PlayCircleOutlined style={{ color: "var(--knox-accent-link)" }} />
               {appName}
             </span>
           }
@@ -424,7 +429,7 @@ function MainShell() {
             <Tooltip title={t("shell.pin_sider")}>
               <Button
                 type="text"
-                icon={<PushpinOutlined style={{ color: "#ddd" }} />}
+                icon={<PushpinOutlined style={{ color: "var(--knox-text-secondary)" }} />}
                 aria-label={t("shell.pin_sider")}
                 onClick={() => {
                   setAutoCollapseOnLeave(false);
@@ -439,10 +444,10 @@ function MainShell() {
           onClose={() => setDrawerOpen(false)}
           open={drawerOpen}
           styles={{
-            body: { padding: 0, background: "#141414" },
-            header: { background: "#141414", borderBottom: "1px solid #222" },
+            body: { padding: 0, background: "var(--knox-bg-elevated)" },
+            header: { background: "var(--knox-bg-elevated)", borderBottom: "1px solid var(--knox-border)" },
           }}
-          style={{ background: "#141414" }}
+          style={{ background: "var(--knox-bg-elevated)" }}
         >
           <div className="app-drawer-nav">
             <MainNav
@@ -457,7 +462,7 @@ function MainShell() {
           ref={contentRef}
           className={`app-shell-content${isImmersiveRoute ? " app-shell-content-player" : ""}${musicPlayerActive && !isImmersiveRoute ? " app-shell-content-music-player" : ""}`}
           style={{
-            background: "#000",
+            background: "var(--knox-bg)",
             ...(isImmersiveRoute ? { minHeight: "100vh", overflow: "hidden" } : {}),
           }}
         >

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"path/filepath"
@@ -129,4 +130,38 @@ func (h *Handler) ImportSubtitle(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true, "subtitle": row})
+}
+
+// DeleteSubtitle removes an imported subtitle track for a media item.
+func (h *Handler) DeleteSubtitle(c *gin.Context) {
+	if h.Subtitle == nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "subtitle service disabled"})
+		return
+	}
+	mid, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || mid <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid media id"})
+		return
+	}
+	sid, err := strconv.ParseInt(c.Param("sid"), 10, 64)
+	if err != nil || sid <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid subtitle id"})
+		return
+	}
+	if _, ok := h.requireMediaAccess(c, mid, false); !ok {
+		return
+	}
+	if err := h.Subtitle.DeleteSubtitle(c.Request.Context(), mid, sid); err != nil {
+		if errors.Is(err, subtitle.ErrSubtitleNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.Is(err, subtitle.ErrSubtitleNotImported) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
 }

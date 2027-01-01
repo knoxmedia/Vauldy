@@ -23,7 +23,8 @@ func (h *Handler) ListLibrarySeries(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid library id"})
 		return
 	}
-	if !h.requireSpecializedAggregateAccess(c, libID) {
+	folders, ok := h.specializedAggregateReadFolders(c, libID)
+	if !ok {
 		return
 	}
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 3*time.Second)
@@ -33,7 +34,18 @@ func (h *Handler) ListLibrarySeries(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if len(folders) > 0 {
+		episodes, episodeErr := h.visibleEpisodes(ctx, libID, 0, 0, folders)
+		if episodeErr != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": episodeErr.Error()})
+			return
+		}
+		items = scopeSeriesItems(items, episodes, folders)
+	}
 	unlinked, err := h.unlinkedTVCount(ctx, libID)
+	if err == nil && len(folders) > 0 {
+		unlinked, err = h.countUnlinkedInFolders(ctx, libID, "video", folders)
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -153,7 +165,8 @@ func (h *Handler) GetSeries(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	if !h.requireSpecializedAggregateAccess(c, libID) {
+	allowedFolders, ok := h.specializedAggregateReadFolders(c, libID)
+	if !ok {
 		return
 	}
 	var folders []string
@@ -164,6 +177,19 @@ func (h *Handler) GetSeries(c *gin.Context) {
 	if seasonErr != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": seasonErr.Error()})
 		return
+	}
+	if len(allowedFolders) > 0 {
+		episodes, episodeErr := h.visibleEpisodes(ctx, 0, seriesID, 0, allowedFolders)
+		if episodeErr != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": episodeErr.Error()})
+			return
+		}
+		if len(episodes) == 0 {
+			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
+			return
+		}
+		folders = grantVisiblePaths(folders, allowedFolders)
+		seasons = scopeSeasonItems(seasons, episodes)
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"id": id, "library_id": libID, "title": title.String, "title_norm": titleNorm.String,
@@ -227,7 +253,8 @@ func (h *Handler) ListSeasonEpisodes(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	if !h.requireSpecializedAggregateAccess(c, libID) {
+	folders, ok := h.specializedAggregateReadFolders(c, libID)
+	if !ok {
 		return
 	}
 	uid := middleware.UserID(c)
@@ -254,6 +281,10 @@ func (h *Handler) ListSeasonEpisodes(c *gin.Context) {
 		if versionErr != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": versionErr.Error()})
 			return
+		}
+		versions = filterMediaPathItems(versions, folders)
+		if len(folders) > 0 && len(versions) == 0 {
+			continue
 		}
 		items = append(items, gin.H{
 			"id": epID, "episode_num": epNum, "title": epTitle.String,
@@ -330,7 +361,12 @@ func (h *Handler) GetSeriesPlayTarget(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	if !h.requireSpecializedAggregateAccess(c, libID) {
+	folders, ok := h.specializedAggregateReadFolders(c, libID)
+	if !ok {
+		return
+	}
+	if len(folders) > 0 {
+		h.writeScopedSeriesPlayTarget(c, ctx, seriesID, folders)
 		return
 	}
 	uid := middleware.UserID(c)
@@ -372,6 +408,85 @@ func (h *Handler) GetSeriesPlayTarget(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"media_id": mediaID, "position": 0})
+}
+
+func (h *Handler) writeScopedSeriesPlayTarget(c *gin.Context, ctx context.Context, seriesID int64, folders []string) {
+	uid := middleware.UserID(c)
+	rows, err := h.App.DB.QueryContext(ctx, `
+		SELECT m.id, COALESCE(m.duration, 0), COALESCE(p.position, 0), COALESCE(p.completed, 0), COALESCE(m.file_path, '')
+		FROM play_progress p
+		JOIN media m ON m.file_id = p.file_id
+		JOIN episode_media em ON em.media_id = m.id
+		JOIN episode ep ON ep.id = em.episode_id
+		JOIN season se ON se.id = ep.season_id
+		WHERE p.user_id = ? AND se.tv_id = ? AND `+mediaPublicationVisiblePredicate("m")+`
+		ORDER BY p.update_at DESC
+	`, uid, seriesID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	var resumeID, duration, position, completed int64
+	foundResume := false
+	for rows.Next() {
+		var mediaID int64
+		var path string
+		if err = rows.Scan(&mediaID, &duration, &position, &completed, &path); err != nil {
+			rows.Close()
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		if folderAllowsMedia(folders, path) {
+			resumeID = mediaID
+			foundResume = true
+			break
+		}
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	if foundResume {
+		resumePos := position
+		if completed == 1 || duration <= 0 || position <= 0 || position >= duration-8 {
+			resumePos = 0
+		}
+		c.JSON(http.StatusOK, gin.H{"media_id": resumeID, "position": resumePos})
+		return
+	}
+	fallback, err := h.App.DB.QueryContext(ctx, `
+		SELECT m.id, COALESCE(m.file_path, '')
+		FROM episode_media em
+		JOIN episode ep ON ep.id = em.episode_id
+		JOIN season se ON se.id = ep.season_id
+		JOIN media m ON m.id = em.media_id
+		WHERE se.tv_id = ? AND `+mediaPublicationVisiblePredicate("m")+`
+		ORDER BY se.season_num ASC, ep.episode_num ASC, em.sort_order ASC, m.id ASC
+	`, seriesID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	defer fallback.Close()
+	for fallback.Next() {
+		var mediaID int64
+		var path string
+		if err = fallback.Scan(&mediaID, &path); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		if folderAllowsMedia(folders, path) {
+			c.JSON(http.StatusOK, gin.H{"media_id": mediaID, "position": 0})
+			return
+		}
+	}
+	if err = fallback.Err(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusNotFound, gin.H{"error": "no playable episode"})
 }
 
 // UpdateSeries updates editable series metadata (title, year, poster, overview).

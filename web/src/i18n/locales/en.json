@@ -168,6 +168,8 @@
     "open_nav_aria": "Open navigation",
     "console_tooltip": "Admin Console",
     "console_aria": "Admin Console",
+    "theme_to_light": "Switch to light mode",
+    "theme_to_dark": "Switch to dark mode",
     "pin_sider": "Pin sidebar",
     "hide_sider": "Hide sidebar",
     "icon_only": "Icon only",
@@ -1992,7 +1994,14 @@
     "save_failed": "Failed to save",
     "saved": "Saved",
     "imported": "Imported successfully",
-    "import_failed": "Import failed"
+    "import_failed": "Import failed",
+    "delete_subtitle": "Delete subtitle",
+    "delete_subtitle_confirm_title": "Delete imported subtitle?",
+    "delete_subtitle_confirm": "This deletes the current imported subtitle track and all of its cues. This cannot be undone.",
+    "delete_subtitle_ok": "Delete",
+    "delete_disabled_hint": "Only imported subtitles can be deleted",
+    "deleted": "Subtitle deleted",
+    "delete_failed": "Failed to delete"
   },
   "components": {
     "now_playing_indicator": {

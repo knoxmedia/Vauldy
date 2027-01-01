@@ -178,7 +178,7 @@ export function LyricProofreadDialog() {
               style={{
                 flex: "1 1 55%",
                 overflow: "auto",
-                border: "1px solid #303030",
+                border: "1px solid var(--knox-border-strong)",
                 borderRadius: 6,
               }}
             >
@@ -190,11 +190,11 @@ export function LyricProofreadDialog() {
                     style={{
                       padding: "6px 10px",
                       cursor: "pointer",
-                      borderBottom: "1px solid #262626",
-                      background: selected === i ? "#1677ff22" : "transparent",
+                      borderBottom: "1px solid var(--knox-border)",
+                      background: selected === i ? "var(--knox-bg-tint-strong)" : "transparent",
                     }}
                   >
-                    <span style={{ fontSize: 11, color: "#8c8c8c", fontFamily: "monospace", marginRight: 8 }}>
+                    <span style={{ fontSize: 11, color: "var(--knox-text-muted)", fontFamily: "monospace", marginRight: 8 }}>
                       {l.prefix}
                     </span>
                     <span style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{l.text || " "}</span>
@@ -203,14 +203,14 @@ export function LyricProofreadDialog() {
               )}
             </div>
             <div style={{ flex: "1 1 45%", display: "flex", flexDirection: "column" }}>
-              <div style={{ marginBottom: 6, color: "#8c8c8c", fontSize: 12 }}>
+              <div style={{ marginBottom: 6, color: "var(--knox-text-muted)", fontSize: 12 }}>
                 {selectedLyricOrdinal > 0
                   ? `${t("proofread.line")} ${selectedLyricOrdinal} / ${lyricIndices.length}`
                   : ""}
               </div>
               {selectedLine && selectedLine.isLyric ? (
                 <>
-                  <div style={{ fontSize: 11, color: "#8c8c8c", fontFamily: "monospace", marginBottom: 6 }}>
+                  <div style={{ fontSize: 11, color: "var(--knox-text-muted)", fontFamily: "monospace", marginBottom: 6 }}>
                     {selectedLine.prefix}
                   </div>
                   <TextArea

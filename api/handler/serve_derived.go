@@ -19,6 +19,10 @@ func (h *Handler) serveDerivedAsset(c *gin.Context, mediaID int64, path, content
 }
 
 func (h *Handler) serveDerivedAssetKind(c *gin.Context, mediaID int64, path, contentType, kind, logicalName string) {
+	h.serveDerivedAssetWithCache(c, mediaID, path, contentType, kind, logicalName, "private, max-age=3600")
+}
+
+func (h *Handler) serveDerivedAssetWithCache(c *gin.Context, mediaID int64, path, contentType, kind, logicalName, cacheControl string) {
 	path = filepath.Clean(strings.TrimSpace(path))
 	if path == "" {
 		c.JSON(http.StatusNotFound, gin.H{"error": "missing path"})
@@ -32,7 +36,7 @@ func (h *Handler) serveDerivedAssetKind(c *gin.Context, mediaID int64, path, con
 	if storage.NeedsDerivedEncryption(h.App.DB, mediaID) || kcrypto.IsEncFile(path) {
 		c.Header("Cache-Control", "private, no-store")
 	} else {
-		c.Header("Cache-Control", "private, max-age=3600")
+		c.Header("Cache-Control", cacheControl)
 	}
 	if !kcrypto.IsEncFile(path) {
 		http.ServeFile(c.Writer, c.Request, path)

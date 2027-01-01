@@ -113,7 +113,10 @@ func (a *PosterAdapter) Execute(ctx context.Context, task Task) error {
 		return err
 	}
 	if !strings.EqualFold(strings.TrimSpace(fileType), "video") {
-		return permanentPosterError("poster requires video media")
+		// Audio/document templates still require a poster step, but there is
+		// no video frame to capture. No-op success lets publication complete;
+		// scrape/artwork may attach cover art later.
+		return nil
 	}
 	meta := decodePosterMeta(raw)
 	if posterInMeta(meta) != "" {
@@ -367,11 +370,7 @@ func (r *LocalPosterRunner) Capture(ctx context.Context, mediaID, libraryID int6
 	}
 	if source == "" && enabled("screen_grabber") {
 		snap := posterSnapSecond(duration)
-		_, e := r.ffmpeg(ctx, mediaID, input, storage.PosterSeekPreInput(snap, input), []string{"-frames:v", "1", "-q:v", "3", tmp})
-		if e != nil {
-			if errors.Is(e, context.Canceled) || errors.Is(ctx.Err(), context.Canceled) {
-				return "", "", context.Canceled
-			}
+		if e := r.screenGrab(ctx, mediaID, input, snap, tmp); e != nil {
 			return "", "", e
 		}
 		if nonEmptyFile(tmp) {

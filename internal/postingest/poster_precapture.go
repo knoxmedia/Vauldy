@@ -119,7 +119,7 @@ func CapturePoster(ctx context.Context, mediaID int64, run publication.Run, cfg 
 		}
 	}
 	if captured.Source == "" && enabled("screen_grabber") {
-		if _, err = cfg.Runner.ffmpeg(ctx, mediaID, selection.path, storage.PosterSeekPreInput(posterSnapSecond(duration), selection.path), []string{"-frames:v", "1", "-q:v", "3", plain}); err != nil {
+		if err = cfg.Runner.screenGrab(ctx, mediaID, selection.path, posterSnapSecond(duration), plain); err != nil {
 			return captured, err
 		}
 		if nonEmptyFile(plain) {

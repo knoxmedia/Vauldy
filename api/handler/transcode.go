@@ -299,10 +299,7 @@ func (h *Handler) GetTranscodeTaskStatus(c *gin.Context) {
 		fromPackage = true
 	}
 
-	base := "http://" + c.Request.Host
-	if c.Request.TLS != nil {
-		base = "https://" + c.Request.Host
-	}
+	base := h.absoluteBase(c)
 
 	var mediaID sql.NullInt64
 	if fileID.Valid && fileID.String != "" {

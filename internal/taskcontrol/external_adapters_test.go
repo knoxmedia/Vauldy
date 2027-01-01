@@ -64,6 +64,7 @@ func TestAvailableRegistryTypesResolveRegisteredSources(t *testing.T) {
 	_, b := setupProjectionTestDB(t)
 	b.RegisterAdapter(NewScrapeAdapter(b.DB()))
 	b.RegisterAdapter(NewScanAdapter(b.DB()))
+	b.RegisterAdapter(NewLyricTaskAdapter(b.DB()))
 	kinds := b.RegisteredKinds()
 	for _, g := range b.Registry().Groups {
 		for _, spec := range g.Types {

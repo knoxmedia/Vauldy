@@ -81,7 +81,8 @@ func OpenFFmpegInput(db *sql.DB, vault *keystore.Vault, mediaID int64, path stri
 
 	pr, pw := io.Pipe()
 	go func() {
-		_, copyErr := io.Copy(pw, seeker)
+		// Amortize per-read seeks and allocations when streaming large encrypted videos.
+		_, copyErr := io.CopyBuffer(pw, seeker, make([]byte, 256*1024))
 		_ = seeker.Close()
 		_ = pw.CloseWithError(copyErr)
 	}()

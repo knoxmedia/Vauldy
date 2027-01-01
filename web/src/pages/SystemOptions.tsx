@@ -718,14 +718,7 @@ export default function SystemOptionsPage() {
       </Typography.Title>
       <SettingRow
         title={t("system_options.general.preferred_display_language")}
-        description={
-          <>
-            {t("system_options.general.preferred_display_language_desc_prefix")}{" "}
-            <Typography.Link href="https://translate.emby.media/" target="_blank" rel="noreferrer">
-              {t("system_options.general.preferred_display_language_desc_link")}
-            </Typography.Link>
-          </>
-        }
+        description={t("system_options.general.preferred_display_language_desc_prefix")}
       >
         <Select
           style={{ minWidth: 200 }}
@@ -808,7 +801,7 @@ export default function SystemOptionsPage() {
           placeholder={t("system_options.general.cache_path_placeholder")}
           suffix={
             <SearchOutlined
-              style={{ color: "rgba(255,255,255,0.45)" }}
+              style={{ color: "var(--knox-text-muted)" }}
               onClick={() => message.info(t("system_options.messages.cache_path_manual_hint"))}
             />
           }
@@ -1554,9 +1547,9 @@ export default function SystemOptionsPage() {
           {docTransTestResult.engines && docTransTestResult.engines.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {docTransTestResult.engines.map((e) => (
-                <Flex key={e.kind} justify="space-between" style={{ padding: "6px 10px", background: "rgba(255,255,255,0.04)", borderRadius: 6 }}>
+                <Flex key={e.kind} justify="space-between" style={{ padding: "6px 10px", background: "var(--knox-bg-hover)", borderRadius: 6 }}>
                   <span>{e.label}</span>
-                  <span style={{ color: e.available ? "#52c41a" : "rgba(255,255,255,0.45)" }}>
+                  <span style={{ color: e.available ? "#52c41a" : "var(--knox-text-muted)" }}>
                     {e.available ? t("system_options.common.available") : e.message || t("system_options.common.unavailable")}
                   </span>
                 </Flex>

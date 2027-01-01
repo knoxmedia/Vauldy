@@ -146,7 +146,7 @@ export default function AddToFavoriteFolderModal({
                         height: 72,
                         borderRadius: 4,
                         overflow: "hidden",
-                        background: "#1a2229",
+                        background: "var(--knox-bg-tint-strong)",
                       }}
                     >
                       {cover ? (

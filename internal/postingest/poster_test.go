@@ -164,12 +164,14 @@ func TestPosterAdapter_ContextAndErrors(t *testing.T) {
 			t.Fatalf("err=%v", err)
 		}
 	})
-	t.Run("nonvideo permanent", func(t *testing.T) {
+	t.Run("nonvideo no-op success", func(t *testing.T) {
 		db, upload, id, _ := seedPosterTest(t, "{}", "audio")
-		err := executePoster(t, db, upload, id, &fakePosterRunner{url: "x"})
-		var ce ClassifiedError
-		if !errors.As(err, &ce) || ce.Kind != FailurePermanent {
-			t.Fatalf("err=%v", err)
+		r := &fakePosterRunner{url: "x"}
+		if err := executePoster(t, db, upload, id, r); err != nil {
+			t.Fatalf("audio poster should no-op succeed, got %v", err)
+		}
+		if r.calls != 0 {
+			t.Fatalf("runner calls=%d, want 0", r.calls)
 		}
 	})
 }

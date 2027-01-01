@@ -59,10 +59,16 @@ func (h *Handler) PhotoLocationProgress(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid library id"})
 		return
 	}
-	if !h.requirePhotoAggregateAccess(c, libraryID) {
+	folders, ok := h.photoAggregateReadFolders(c, libraryID)
+	if !ok {
 		return
 	}
-	total, located, pending, err := h.PhotoLocationWorker.LibraryProgress(libraryID)
+	var total, located, pending int64
+	if len(folders) == 0 {
+		total, located, pending, err = h.PhotoLocationWorker.LibraryProgress(libraryID)
+	} else {
+		total, located, pending, err = h.photoLocationProgressInFolders(c.Request.Context(), libraryID, folders)
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -73,4 +79,39 @@ func (h *Handler) PhotoLocationProgress(c *gin.Context) {
 		"pending": pending,
 		"percent": progressPercent(located, total),
 	})
+}
+
+func (h *Handler) photoLocationProgressInFolders(ctx context.Context, libraryID int64, folders []string) (total, located, pending int64, err error) {
+	rows, err := h.App.DB.QueryContext(ctx, `
+		SELECT COALESCE(m.file_path, ''),
+		       CASE WHEN NULLIF(json_extract(m.meta_json, '$.photo.place_id'), '') IS NOT NULL THEN 1 ELSE 0 END,
+		       COALESCE(t.status, '')
+		FROM media m
+		LEFT JOIN photo_location_task t ON t.media_id = m.id
+		WHERE m.library_id = ? AND m.file_type = 'image' AND m.status = 'active'
+	`, libraryID)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var filePath, status string
+		var hasPlace int
+		if err = rows.Scan(&filePath, &hasPlace, &status); err != nil {
+			return 0, 0, 0, err
+		}
+		if !folderAllowsMedia(folders, filePath) {
+			continue
+		}
+		total++
+		if hasPlace > 0 {
+			located++
+		}
+		switch status {
+		case "pending", "running", "failed":
+			pending++
+		}
+	}
+	err = rows.Err()
+	return
 }

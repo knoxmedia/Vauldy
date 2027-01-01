@@ -4,14 +4,14 @@
   flex-wrap: wrap;
   gap: 8px 16px;
   padding: 12px 0 16px;
-  border-bottom: 1px solid #2a2a2a;
+  border-bottom: 1px solid var(--knox-border-strong);
   margin-bottom: 0;
 }
 
 .pageTitle {
   font-size: 18px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--knox-text-secondary);
   margin: 0;
   white-space: nowrap;
 }
@@ -19,7 +19,7 @@
 .mediaTitle {
   font-size: 18px;
   font-weight: 400;
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--knox-text-secondary);
   max-width: 480px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -34,8 +34,8 @@
   height: 22px;
   padding: 0 8px;
   border-radius: 11px;
-  background: #2a2a2a;
-  color: rgba(255, 255, 255, 0.65);
+  background: var(--knox-bg-subtle);
+  color: var(--knox-text-secondary);
   font-size: 13px;
 }
 
@@ -64,21 +64,21 @@
 .table thead th {
   text-align: left;
   padding: 12px 16px 12px 0;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
   font-weight: 400;
-  border-bottom: 1px solid #2a2a2a;
+  border-bottom: 1px solid var(--knox-border-strong);
   white-space: nowrap;
 }
 
 .table tbody td {
   padding: 14px 16px 14px 0;
-  color: rgba(255, 255, 255, 0.88);
-  border-bottom: 1px solid #1a1a1a;
+  color: var(--knox-text-secondary);
+  border-bottom: 1px solid var(--knox-border);
   vertical-align: middle;
 }
 
 .table tbody tr:hover td {
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--knox-bg-hover);
 }
 
 .sortable {
@@ -87,13 +87,13 @@
 }
 
 .sortable:hover {
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--knox-text-secondary);
 }
 
 .sortIcon {
   margin-left: 4px;
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
 }
 
 .titleCell {
@@ -106,7 +106,7 @@
 .emptyWrap {
   padding: 48px 0;
   text-align: center;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
 }
 
 .loadingWrap {
@@ -116,12 +116,12 @@
 }
 
 .backLink {
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--knox-text-secondary);
   cursor: pointer;
   font-size: 18px;
   margin-right: 4px;
 }
 
 .backLink:hover {
-  color: #00a4dc;
+  color: var(--knox-accent-link);
 }

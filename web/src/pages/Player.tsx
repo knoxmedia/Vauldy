@@ -1,3 +1,4 @@
+import { withContext } from "../lib/contextPath";
 import { Button, Input, Modal, Progress, Tag, message } from "antd";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import { useEffect, useId, useRef, useState } from "react";
@@ -54,7 +55,11 @@ async function fetchWithTimeout(
   const ctrl = new AbortController();
   const tid = window.setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    return await fetch(input, { ...init, signal: ctrl.signal });
+    // Sub-path deploys: plan/preview requests must carry the context prefix.
+    return await fetch(typeof input === "string" ? withContext(input) : input, {
+      ...init,
+      signal: ctrl.signal,
+    });
   } finally {
     window.clearTimeout(tid);
   }
@@ -1289,7 +1294,7 @@ export default function PlayerPage() {
         if (typeof legacyFn === "function") {
           const isHls = /\.m3u8(\?|#|$)/i.test(url);
           const ppSetup = powerPlayerCfg ?? powerPlayerPlanRef.current;
-          const baseUrl = ppSetup?.base_url?.trim() || "/static/powerplayer6";
+          const baseUrl = withContext(ppSetup?.base_url?.trim() || "/static/powerplayer6");
           const skin = ppSetup?.skin?.trim() || "skin.zip";
           const clientcert = ppSetup?.client_cert?.trim() || "powerplayer";
           const statisticsserver = ppSetup?.statistics_server?.trim() || "";
@@ -1486,7 +1491,7 @@ export default function PlayerPage() {
     };
     const appendToken = (url: string) => {
       if (!url) return url;
-      let out = url;
+      let out = url.startsWith("/") ? withContext(url) : url;
       if (!out.includes("access_token=")) {
         out = `${out}${out.includes("?") ? "&" : "?"}access_token=${encodeURIComponent(token)}`;
       }
@@ -1507,7 +1512,7 @@ export default function PlayerPage() {
     };
     const pollTaskStatus = async (taskId: number, fallback?: string) => {
       dbg("pollTaskStatus", { taskId, fallback });
-      const statusResp = await fetch(`/api/v1/transcode/task/${taskId}/status?access_token=${encodeURIComponent(token)}`);
+      const statusResp = await fetch(withContext(`/api/v1/transcode/task/${taskId}/status?access_token=${encodeURIComponent(token)}`));
       if (!statusResp.ok) throw new Error(`task status failed: ${statusResp.status}`);
       const state = (await statusResp.json()) as TaskStatus;
       dbg("task state", state);
@@ -1587,7 +1592,7 @@ export default function PlayerPage() {
           if (!pin) {
             throw new Error(t("pages.player.pin_required_play"));
           }
-          const unlockResp = await fetch("/api/v1/user/parental/unlock", {
+          const unlockResp = await fetch(withContext("/api/v1/user/parental/unlock"), {
             method: "POST",
             headers: {
               "Content-Type": "application/json",

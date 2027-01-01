@@ -119,7 +119,7 @@ export function TaskDetailDrawer({ taskId, onClose, onActionSuccess }: TaskDetai
           flexWrap: "wrap",
           gap: 4,
           padding: "0 0 12px 0",
-          borderBottom: "1px solid #303030",
+          borderBottom: "1px solid var(--knox-border-strong)",
         }}
       >
         {row?.allowed_actions?.abort && <Tooltip title={t("tasks.control.action_abort")}>
@@ -212,7 +212,7 @@ export function TaskDetailDrawer({ taskId, onClose, onActionSuccess }: TaskDetai
               <Tag color={statusColor(row.normalized_status)}>
                 {t(`tasks.control.status_${row.normalized_status}`)}
               </Tag>
-              <span style={{ marginLeft: 8, color: "#666", fontSize: 12 }}>({row.raw_status})</span>
+              <span style={{ marginLeft: 8, color: "var(--knox-text-muted)", fontSize: 12 }}>({row.raw_status})</span>
             </Descriptions.Item>
             <Descriptions.Item label={t("tasks.control.detail_revision")}>{row.revision}</Descriptions.Item>
             <Descriptions.Item label={t("tasks.control.detail_generation")}>{row.generation}</Descriptions.Item>
@@ -230,13 +230,13 @@ export function TaskDetailDrawer({ taskId, onClose, onActionSuccess }: TaskDetai
                   <span style={{ fontFamily: "monospace", color: "#1677ff" }}>#{row.media_id}</span>
                   {row.media_title && <span style={{ marginLeft: 8 }}>{row.media_title}</span>}
                   {row.media_file_path && (
-                    <div style={{ fontSize: 12, color: "#888", marginTop: 2, wordBreak: "break-all" }}>
+                    <div style={{ fontSize: 12, color: "var(--knox-text-muted)", marginTop: 2, wordBreak: "break-all" }}>
                       {row.media_file_path}
                     </div>
                   )}
                 </span>
               ) : (
-                <span style={{ color: "#555" }}>-</span>
+                <span style={{ color: "var(--knox-text-muted)" }}>-</span>
               )}
             </Descriptions.Item>
             <Descriptions.Item label={t("tasks.control.detail_priority")}>
@@ -277,9 +277,9 @@ export function TaskDetailDrawer({ taskId, onClose, onActionSuccess }: TaskDetai
                 label: <span style={{ color: "#faad14" }}>{t("tasks.control.detail_removed")}</span>,
                 children: (
                   <Space direction="vertical" size={2}>
-                    <span style={{ fontSize: 12, color: "#aaa" }}>{t("tasks.control.detail_removed_at")}: {new Date(row.removed_at).toLocaleString()}</span>
-                    {row.removed_by && <span style={{ fontSize: 12, color: "#aaa" }}>{t("tasks.control.detail_removed_by")}: {row.removed_by}</span>}
-                    {row.remove_reason && <span style={{ fontSize: 12, color: "#aaa" }}>{t("tasks.control.detail_remove_reason")}: {row.remove_reason}</span>}
+                    <span style={{ fontSize: 12, color: "var(--knox-text-muted)" }}>{t("tasks.control.detail_removed_at")}: {new Date(row.removed_at).toLocaleString()}</span>
+                    {row.removed_by && <span style={{ fontSize: 12, color: "var(--knox-text-muted)" }}>{t("tasks.control.detail_removed_by")}: {row.removed_by}</span>}
+                    {row.remove_reason && <span style={{ fontSize: 12, color: "var(--knox-text-muted)" }}>{t("tasks.control.detail_remove_reason")}: {row.remove_reason}</span>}
                   </Space>
                 ),
               }]}
@@ -294,9 +294,9 @@ export function TaskDetailDrawer({ taskId, onClose, onActionSuccess }: TaskDetai
                 label: <span style={{ color: "#1677ff" }}>{t("tasks.control.detail_owner_lease")}</span>,
                 children: (
                   <Space direction="vertical" size={2}>
-                    <span style={{ fontSize: 12, color: "#aaa" }}>{t("tasks.control.detail_owner")}: {row.owner_lease.owner}</span>
+                    <span style={{ fontSize: 12, color: "var(--knox-text-muted)" }}>{t("tasks.control.detail_owner")}: {row.owner_lease.owner}</span>
                     {row.owner_lease.lease_until && (
-                      <span style={{ fontSize: 12, color: "#aaa" }}>{t("tasks.control.detail_lease_until")}: {new Date(row.owner_lease.lease_until).toLocaleString()}</span>
+                      <span style={{ fontSize: 12, color: "var(--knox-text-muted)" }}>{t("tasks.control.detail_lease_until")}: {new Date(row.owner_lease.lease_until).toLocaleString()}</span>
                     )}
                   </Space>
                 ),
@@ -313,7 +313,7 @@ export function TaskDetailDrawer({ taskId, onClose, onActionSuccess }: TaskDetai
                 children: (
                   <Space direction="vertical" size={4} style={{ width: "100%" }}>
                     {detail.attempts.map((a, i) => (
-                      <div key={i} style={{ fontSize: 12, color: "#888", padding: "4px 8px", borderBottom: "1px solid #1a1a1a" }}>
+                      <div key={i} style={{ fontSize: 12, color: "var(--knox-text-muted)", padding: "4px 8px", borderBottom: "1px solid var(--knox-border)" }}>
                         #{a.attempt}: <Tag style={{ margin: "0 4px" }}>{a.status}</Tag>
                         {a.error && <span style={{ color: "#ff4d4f" }}>{a.error}</span>}
                         {a.duration_secs != null && <span style={{ marginLeft: 8 }}>({a.duration_secs}s)</span>}
@@ -334,7 +334,7 @@ export function TaskDetailDrawer({ taskId, onClose, onActionSuccess }: TaskDetai
                 children: (
                   <Space direction="vertical" size={2} style={{ width: "100%" }}>
                     {detail.audit_events.map((e) => (
-                      <div key={e.id} style={{ fontSize: 11, color: "#666", padding: "2px 8px", borderBottom: "1px solid #1a1a1a" }}>
+                      <div key={e.id} style={{ fontSize: 11, color: "var(--knox-text-muted)", padding: "2px 8px", borderBottom: "1px solid var(--knox-border)" }}>
                         [{e.created_at}] {e.action} @{e.actor_name}
                         {e.reason ? ` - ${e.reason}` : ""}
                       </div>

@@ -9,11 +9,13 @@ import {
   Spin,
   Tabs,
   Tag,
+  Tooltip,
   Upload,
   type UploadProps,
 } from "antd";
-import { UploadOutlined } from "@ant-design/icons";
+import { DeleteOutlined, UploadOutlined } from "@ant-design/icons";
 import {
+  deleteSubtitle,
   fetchMediaSubtitles,
   fetchSubtitleCues,
   importSubtitle,
@@ -78,8 +80,14 @@ export function SubtitleProofreadDialog() {
   const [loadingSubs, setLoadingSubs] = useState(false);
   const [loadingCues, setLoadingCues] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const readySubs = useMemo(() => subs.filter((s) => s.status === "ready"), [subs]);
+  const activeSub = useMemo(
+    () => readySubs.find((s) => s.id === activeSubId) ?? null,
+    [readySubs, activeSubId],
+  );
+  const canDelete = !!activeSub && activeSub.source_kind === "imported";
 
   // Load subtitle list when dialog opens.
   useEffect(() => {
@@ -156,6 +164,44 @@ export function SubtitleProofreadDialog() {
     }
   };
 
+  const handleDelete = () => {
+    if (deleting) return;
+    if (activeSubId == null || !canDelete) return;
+    Modal.confirm({
+      title: t("proofread.delete_subtitle_confirm_title"),
+      content: t("proofread.delete_subtitle_confirm"),
+      okText: t("proofread.delete_subtitle_ok"),
+      okType: "danger",
+      cancelText: t("proofread.cancel"),
+      onOk: async () => {
+        setDeleting(true);
+        try {
+          await deleteSubtitle(mediaId, activeSubId);
+          message.success(t("proofread.deleted"));
+          const rows = await fetchMediaSubtitles(mediaId);
+          setSubs(rows);
+          const ready = rows.filter((r) => r.status === "ready");
+          setActiveSubId(ready.length > 0 ? ready[0].id : null);
+        } catch (err: unknown) {
+          const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
+          message.error(msg || t("proofread.delete_failed"));
+          try {
+            const rows = await fetchMediaSubtitles(mediaId);
+            setSubs(rows);
+            const ready = rows.filter((r) => r.status === "ready");
+            const stillThere = ready.some((r) => r.id === activeSubId);
+            setActiveSubId(stillThere ? activeSubId : ready.length > 0 ? ready[0].id : null);
+          } catch {
+            // ignore refresh failure
+          }
+          throw err;
+        } finally {
+          setDeleting(false);
+        }
+      },
+    });
+  };
+
   const importProps: UploadProps = {
     accept: ".vtt,.srt,.ass,.ssa",
     showUploadList: false,
@@ -187,15 +233,30 @@ export function SubtitleProofreadDialog() {
       centered
       destroyOnClose
       footer={
-        <Space>
-          <Upload {...importProps}>
-            <Button icon={<UploadOutlined />}>{t("proofread.import_subtitle")}</Button>
-          </Upload>
-          <Button onClick={close}>{t("proofread.cancel")}</Button>
-          <Button type="primary" loading={saving} onClick={handleSave} disabled={cues.length === 0}>
-            {t("proofread.save")}
-          </Button>
-        </Space>
+        <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
+          <Tooltip title={canDelete ? undefined : t("proofread.delete_disabled_hint")}>
+            <span style={{ display: "inline-block" }}>
+              <Button
+                danger
+                icon={<DeleteOutlined />}
+                loading={deleting}
+                disabled={!canDelete || deleting}
+                onClick={handleDelete}
+              >
+                {t("proofread.delete_subtitle")}
+              </Button>
+            </span>
+          </Tooltip>
+          <Space>
+            <Upload {...importProps}>
+              <Button icon={<UploadOutlined />}>{t("proofread.import_subtitle")}</Button>
+            </Upload>
+            <Button onClick={close}>{t("proofread.cancel")}</Button>
+            <Button type="primary" loading={saving} onClick={handleSave} disabled={cues.length === 0}>
+              {t("proofread.save")}
+            </Button>
+          </Space>
+        </div>
       }
     >
       <Spin spinning={loadingSubs}>
@@ -223,7 +284,7 @@ export function SubtitleProofreadDialog() {
                   style={{
                     flex: "1 1 55%",
                     overflow: "auto",
-                    border: "1px solid #303030",
+                    border: "1px solid var(--knox-border-strong)",
                     borderRadius: 6,
                   }}
                 >
@@ -237,11 +298,11 @@ export function SubtitleProofreadDialog() {
                         style={{
                           padding: "6px 10px",
                           cursor: "pointer",
-                          borderBottom: "1px solid #262626",
-                          background: selected === i ? "#1677ff22" : "transparent",
+                          borderBottom: "1px solid var(--knox-border)",
+                          background: selected === i ? "var(--knox-bg-tint-strong)" : "transparent",
                         }}
                       >
-                        <div style={{ fontSize: 11, color: "#8c8c8c", fontFamily: "monospace" }}>
+                        <div style={{ fontSize: 11, color: "var(--knox-text-muted)", fontFamily: "monospace" }}>
                           {c.start} → {c.end}
                         </div>
                         <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{c.text || " "}</div>
@@ -250,12 +311,12 @@ export function SubtitleProofreadDialog() {
                   )}
                 </div>
                 <div style={{ flex: "1 1 45%", display: "flex", flexDirection: "column" }}>
-                  <div style={{ marginBottom: 6, color: "#8c8c8c", fontSize: 12 }}>
+                  <div style={{ marginBottom: 6, color: "var(--knox-text-muted)", fontSize: 12 }}>
                     {selected != null ? `${t("proofread.line")} ${selected + 1} / ${cues.length}` : ""}
                   </div>
                   {selectedCue ? (
                     <>
-                      <div style={{ fontSize: 11, color: "#8c8c8c", fontFamily: "monospace", marginBottom: 6 }}>
+                      <div style={{ fontSize: 11, color: "var(--knox-text-muted)", fontFamily: "monospace", marginBottom: 6 }}>
                         {selectedCue.start} → {selectedCue.end}
                       </div>
                       <TextArea

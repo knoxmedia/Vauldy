@@ -2588,3 +2588,72 @@ func TestQueueAdmissionProviderLimitBlocksClaim(t *testing.T) {
 	_ = revID
 	t.Skip("provider limits require types with provider descriptors; tested at scheduler unit level")
 }
+
+// TestReleaseReservationDirectRetriesRealWriterLock proves a reservation release
+// survives a competing writer instead of leaking scheduler capacity until the
+// reservation lease expires (which starves every other claim).
+func TestReleaseReservationDirectRetriesRealWriterLock(t *testing.T) {
+	bootstrap, path := openQueueTestDB(t)
+	seedQueueAdmissionPolicy(t, bootstrap)
+	mediaID, scanOne, _ := seedQueueTest(t, bootstrap)
+	policy := scheduler.PolicyDefaults()
+	setPolicy := NewQueue(bootstrap, "owner", nil)
+	setPolicy.SetSchedulerPolicy(&policy)
+	if _, err := setPolicy.Enqueue(context.Background(), mediaID, &scanOne, TaskPoster); err != nil {
+		t.Fatalf("enqueue: %v", err)
+	}
+	task, err := setPolicy.Claim(context.Background(), TaskPoster)
+	if err != nil || task == nil {
+		t.Fatalf("claim: %+v %v", task, err)
+	}
+	if task.ExecutionID == "" {
+		t.Fatal("claim produced no execution id")
+	}
+	if err := bootstrap.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	dsn := path + "?_pragma=busy_timeout(1)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(ON)"
+	locker, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer locker.Close()
+	writer, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer writer.Close()
+	conn, err := locker.Conn(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if _, err := conn.ExecContext(context.Background(), `BEGIN IMMEDIATE`); err != nil {
+		t.Fatal(err)
+	}
+	released := make(chan error, 1)
+	go func() {
+		time.Sleep(80 * time.Millisecond)
+		_, err := conn.ExecContext(context.Background(), `COMMIT`)
+		released <- err
+	}()
+
+	metrics := &store.SQLiteMetrics{}
+	if err := releaseReservationDirectMetrics(context.Background(), writer, metrics, *task, "test_release"); err != nil {
+		t.Fatalf("release reservation under real lock: %v", err)
+	}
+	if err := <-released; err != nil {
+		t.Fatal(err)
+	}
+	var active int
+	if err := writer.QueryRow(`SELECT COUNT(*) FROM scheduler_reservation WHERE status='active'`).Scan(&active); err != nil {
+		t.Fatal(err)
+	}
+	if active != 0 {
+		t.Fatalf("active reservations after release = %d, want 0", active)
+	}
+	if metrics.BusyRetries.Load() == 0 {
+		t.Fatal("expected at least one busy retry while the writer lock was held")
+	}
+}

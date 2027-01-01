@@ -147,7 +147,15 @@ func (h *Handler) startLibraryScanTask(ctx context.Context, libraryID int64, sou
 // EnqueuePostIngestForNewMedia synchronously submits unified post-ingest work.
 // Upload callers have no scan task, so their queue rows use a nil scan task ID.
 func (h *Handler) EnqueuePostIngestForNewMedia(mediaID int64, fileType string) error {
-	return h.enqueuePostIngestForNewMedia(context.Background(), mediaID, nil, fileType)
+	err := h.enqueuePostIngestForNewMedia(context.Background(), mediaID, nil, fileType)
+	// Images carry no queue-backed tasks (EnqueueMedia only plans video work),
+	// so build the cached thumb/medium variants directly — otherwise the media
+	// library list preview 404s because no thumb file is ever generated.
+	// Synchronous so the thumb exists by the time the upload response returns.
+	if mediaID > 0 && strings.TrimSpace(fileType) == "image" {
+		h.GeneratePhotoVariants(mediaID)
+	}
+	return err
 }
 
 func (h *Handler) enqueuePostIngestForNewMedia(ctx context.Context, mediaID int64, scanTaskID *int64, fileType string) error {

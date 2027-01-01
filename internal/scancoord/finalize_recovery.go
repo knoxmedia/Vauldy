@@ -5,10 +5,13 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log"
 	"time"
 
 	"github.com/google/uuid"
 	"knox-media/internal/store"
+	"knox-media/internal/tvparse"
+	"knox-media/internal/tvstore"
 )
 
 type finalizeRecovery struct {
@@ -280,5 +283,40 @@ func finalizeAndReleaseDB(ctx context.Context, db *sql.DB, taskID, libraryID int
 	if n != 1 {
 		return ErrScanLeaseLost
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	// 扫描成功收口后补齐 TV 剧集关系：严格命名解析失败的文件（如
+	// “01.1080p.HD国语中字无水印[...].mkv”）在扫描过程中不会建立
+	// series/season/episode 关联，导致电视剧媒体库不显示该剧。
+	// BackfillLibraryTV 先按严格解析补链，再按文件夹分组自动编号兜底。
+	if status == "done" {
+		if bfErr := backfillTVLibraryRelationships(ctx, db, libraryID); bfErr != nil {
+			log.Printf("scan finalize: tv relationship backfill library=%d task=%d: %v", libraryID, taskID, bfErr)
+		}
+	}
+	return nil
+}
+
+// backfillTVLibraryRelationships links unlinked TV media after a successful scan.
+// Non-TV libraries and empty/invalid library ids are no-ops.
+func backfillTVLibraryRelationships(ctx context.Context, db *sql.DB, libraryID int64) error {
+	if db == nil || libraryID <= 0 {
+		return nil
+	}
+	var libType string
+	if err := db.QueryRowContext(ctx, `SELECT COALESCE(type,'') FROM library WHERE id=?`, libraryID).Scan(&libType); err != nil {
+		return err
+	}
+	if !tvparse.IsTVLibraryType(libType) {
+		return nil
+	}
+	linked, err := tvstore.BackfillLibraryTV(db, libraryID)
+	if err != nil {
+		return err
+	}
+	if linked > 0 {
+		log.Printf("scan finalize: tv relationship backfill library=%d linked=%d", libraryID, linked)
+	}
+	return nil
 }

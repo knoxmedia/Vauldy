@@ -24,7 +24,7 @@ func TestMountWebFrontendMJSContentType(t *testing.T) {
 		"assets/pdf.worker.min-Dr1KORA9.mjs": {Data: []byte("export {};")},
 	}
 	r := gin.New()
-	mountWebFrontend(r, webBundle{embedFS: fsys})
+	mountWebFrontend(r, webBundle{embedFS: fsys}, "")
 
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest("GET", "/assets/pdf.worker.min-Dr1KORA9.mjs", nil)

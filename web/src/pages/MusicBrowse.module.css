@@ -15,7 +15,7 @@
 .libraryTitle {
   font-size: 22px;
   font-weight: 600;
-  color: #fff;
+  color: var(--knox-text);
   margin-bottom: 4px;
 }
 
@@ -24,7 +24,7 @@
 }
 
 .tabs :global(.ant-tabs-tab) {
-  color: rgba(255, 255, 255, 0.55) !important;
+  color: var(--knox-text-muted) !important;
   padding: 8px 0 !important;
   margin-right: 24px !important;
 }
@@ -43,7 +43,7 @@
 }
 
 .count {
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--knox-text-muted);
   font-size: 13px;
   white-space: nowrap;
 }
@@ -124,7 +124,7 @@
   aspect-ratio: 1 / 1;
   border-radius: 6px;
   overflow: hidden;
-  background: #1a1a1a;
+  background: var(--knox-bg-subtle);
   flex-shrink: 0;
   cursor: pointer;
   box-sizing: border-box;
@@ -140,7 +140,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.28);
+  color: var(--knox-text-muted);
   pointer-events: none;
 }
 
@@ -229,7 +229,7 @@
 }
 
 .albumTitle {
-  color: #fff;
+  color: var(--knox-text);
   font-size: 14px;
   font-weight: 500;
   line-height: 1.35;
@@ -241,7 +241,7 @@
 }
 
 .albumArtist {
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
   font-size: 12px;
   line-height: 1.35;
   overflow: hidden;
@@ -263,7 +263,7 @@
   display: none;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.22);
+  color: var(--knox-text-muted);
   pointer-events: none;
   border-radius: inherit;
 }
@@ -278,7 +278,7 @@
 }
 
 .unknownAlbum .albumTitle {
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--knox-text-secondary);
 }
 
 .tableWrap {
@@ -293,16 +293,16 @@
 
 .table th {
   text-align: left;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
   font-weight: 500;
   padding: 10px 12px;
-  border-bottom: 1px solid #222;
+  border-bottom: 1px solid var(--knox-border);
 }
 
 .table td {
   padding: 12px;
-  color: rgba(255, 255, 255, 0.88);
-  border-bottom: 1px solid #161616;
+  color: var(--knox-text-secondary);
+  border-bottom: 1px solid var(--knox-border);
 }
 
 .table tbody tr {
@@ -321,7 +321,7 @@
 .trackIndexCell {
   width: 48px;
   text-align: center;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--knox-text-muted);
   vertical-align: middle;
 }
 
@@ -341,7 +341,7 @@
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--knox-text-secondary);
   font-size: 14px;
   cursor: pointer;
 }
@@ -361,14 +361,14 @@
 
 .trackTitle {
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--knox-text-secondary);
 }
 
 .trackLink {
   border: none;
   background: transparent;
   padding: 0;
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--knox-text-secondary);
   cursor: pointer;
   text-align: left;
   font: inherit;
@@ -380,7 +380,7 @@
 }
 
 .trackMuted {
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
 }
 
 .rowActions {
@@ -400,7 +400,7 @@
 }
 
 .rowActionBtn {
-  color: rgba(255, 255, 255, 0.55) !important;
+  color: var(--knox-text-muted) !important;
 }
 
 .rowActionBtn:hover {
@@ -462,9 +462,9 @@
 }
 
 .trackGutterSelect:hover {
-  border-color: #fff;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  border-color: var(--knox-border-soft);
+  background: var(--knox-bg-active);
+  color: var(--knox-text);
 }
 
 .trackGutterSelect[data-selected] {
@@ -483,7 +483,7 @@
   gap: 6px;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
   font: inherit;
   font-weight: 500;
   padding: 0;
@@ -491,7 +491,7 @@
 }
 
 .sortHeaderBtn:hover {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--knox-text-secondary);
 }
 
 .sortHeaderIcon {
@@ -500,7 +500,7 @@
 }
 
 .table th:has(.sortHeaderBtn) {
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
 }
 
 .listGrid {
@@ -520,18 +520,18 @@
 }
 
 .listRow:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--knox-bg-hover);
 }
 
 .listIcon {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #1a1a1a;
+  background: var(--knox-bg-subtle);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--knox-text-muted);
   font-size: 18px;
   flex-shrink: 0;
 }
@@ -546,7 +546,7 @@
 }
 
 .listTitle {
-  color: #fff;
+  color: var(--knox-text);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -554,7 +554,7 @@
 }
 
 .listSub {
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
   font-size: 12px;
   margin-top: 2px;
 }
@@ -564,7 +564,7 @@
   height: 180px;
   border-radius: 8px;
   overflow: hidden;
-  background: #1a1a1a;
+  background: var(--knox-bg-subtle);
   flex-shrink: 0;
 }
 
@@ -610,7 +610,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.22);
+  color: var(--knox-text-muted);
 }
 
 .albumCoverPlaceholder svg {
@@ -622,6 +622,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--knox-text-muted);
   font-size: 13px;
 }

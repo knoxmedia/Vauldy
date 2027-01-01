@@ -356,7 +356,8 @@ func stepEvidenceTx(ctx context.Context, tx *sql.Tx, mediaID int64, step StepTyp
 	case StepPrepare:
 		query = `SELECT CASE WHEN EXISTS(SELECT 1 FROM transcode_task WHERE file_id=(SELECT file_id FROM media WHERE id=?) AND task_type='pretranscode' AND status='done') THEN 1 ELSE 0 END`
 	default:
-		return false, fmt.Errorf("unknown step %q", step)
+		// Optional steps without an artifact query have no historical evidence.
+		return false, nil
 	}
 	args := strings.Count(query, "?")
 	values := make([]any, args)

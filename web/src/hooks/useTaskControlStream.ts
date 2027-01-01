@@ -3,6 +3,7 @@ import type { ProjectionRow } from "../api/taskControl";
 import { fetchTaskControlList } from "../api/taskControl";
 import type { TaskControlFilter } from "../lib/taskControlFilters";
 import { useAuthStore } from "../store/auth";
+import { withContext } from "../lib/contextPath";
 
 export interface StreamState {
   items: ProjectionRow[];
@@ -103,7 +104,7 @@ export function useTaskControlStream(
     }
 
     // Build SSE URL with auth token
-    const url = `/api/v1/admin/tasks/stream?access_token=${encodeURIComponent(t)}`;
+    const url = withContext(`/api/v1/admin/tasks/stream?access_token=${encodeURIComponent(t)}`);
     const es = new EventSource(url);
     esRef.current = es;
 

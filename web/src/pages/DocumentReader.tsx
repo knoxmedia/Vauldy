@@ -30,9 +30,11 @@ import {
 } from "../api/client";
 import { useAuthStore } from "../store/auth";
 import { useT } from "../i18n";
+import { withContext } from "../lib/contextPath";
 import styles from "./DocumentReader.module.css";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+// Vite ?url emits a root-absolute /assets/… path; sub-path deploys need the context prefix.
+pdfjsLib.GlobalWorkerOptions.workerSrc = withContext(pdfWorkerUrl);
 
 type Theme = "light" | "sepia" | "dark";
 
@@ -284,7 +286,13 @@ export default function DocumentReader() {
     const pdfUrl = url || streamUrl;
     const headers: Record<string, string> = {};
     if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(pdfUrl, { credentials: "include", headers });
+    // Bound wait so a hung Office→PDF conversion cannot pin the UI on
+    // "converting" forever (server doc_trans.timeout_seconds may be long).
+    const res = await fetch(pdfUrl, {
+      credentials: "include",
+      headers,
+      signal: AbortSignal.timeout(120_000),
+    });
     if (!res.ok) {
       const ct = res.headers.get("content-type") || "";
       if (ct.includes("json")) {

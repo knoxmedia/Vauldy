@@ -37,7 +37,7 @@ export default function UsersPage() {
   const t = useT();
   const sectionStyle = {
     padding: 12,
-    border: "1px solid #303030",
+    border: "1px solid var(--knox-border-strong)",
     borderRadius: 8,
     background: "transparent",
     marginBottom: 14,

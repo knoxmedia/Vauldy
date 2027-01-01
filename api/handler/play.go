@@ -340,8 +340,9 @@ func (h *Handler) powerPlayerPlaybackPlan() gin.H {
 		weburlparam = strings.TrimSpace(p.WebURLParam)
 		stats = strings.TrimSpace(p.StatisticsServer)
 	}
+	// Sub-path deploys: PowerPlayer loads html5.js/loading.gif relative to base_url.
 	return gin.H{
-		"base_url":          baseURL,
+		"base_url":          h.withContextPath(baseURL),
 		"skin":              skin,
 		"powerdrm_url":      powerdrmURL,
 		"weburlparam":       weburlparam,
@@ -443,12 +444,7 @@ func (h *Handler) HLSInfo(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	base := ""
-	if c.Request.TLS != nil {
-		base = "https://" + c.Request.Host
-	} else {
-		base = "http://" + c.Request.Host
-	}
+	base := h.absoluteBase(c)
 	playURL := base + "/api/v1/media/" + c.Param("id") + "/play"
 	accessToken := strings.TrimSpace(c.Query("access_token"))
 	caps := readClientCaps(c)
@@ -1842,10 +1838,7 @@ func (h *Handler) PreviewInfo(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	base := "http://" + c.Request.Host
-	if c.Request.TLS != nil {
-		base = "https://" + c.Request.Host
-	}
+	base := h.absoluteBase(c)
 	token := strings.TrimSpace(c.Query("access_token"))
 	qs := ""
 	if token != "" {

@@ -14,7 +14,7 @@
   margin-top: calc(-1 * var(--browse-sticky-pad-top, 16px));
   padding-top: var(--browse-sticky-pad-top, 16px);
   margin-bottom: 12px;
-  background: #0f1419;
+  background: var(--knox-bg-sunken);
 }
 
 .browsePageStickyHead .topBar {
@@ -41,7 +41,7 @@
   align-items: center;
   justify-content: center;
   font-size: 16px;
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--knox-text-secondary);
   line-height: 1;
   padding: 0 2px;
 }
@@ -83,7 +83,7 @@
   width: 100%;
   min-width: 0;
   min-height: 0;
-  background: #1a2229;
+  background: var(--knox-bg-tint-strong);
   cursor: pointer;
   overflow: hidden;
   border: 2px solid transparent;
@@ -355,7 +355,7 @@
 }
 
 .cardTitle {
-  color: #fff;
+  color: var(--knox-text);
   font-size: 12px;
   line-height: 1.4;
   font-weight: 400;
@@ -365,13 +365,13 @@
 }
 
 .cardMeta {
-  color: #999;
+  color: var(--knox-text-muted);
   font-size: 12px;
   margin-top: 4px;
 }
 
 .listWrap {
-  border: 1px solid #232323;
+  border: 1px solid var(--knox-border);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -383,8 +383,8 @@
   gap: 12px;
   min-height: 72px;
   padding: 10px 12px;
-  border-top: 1px solid #1f1f1f;
-  background: #111;
+  border-top: 1px solid var(--knox-border);
+  background: var(--knox-bg-elevated);
   transition:
     background 0.15s ease,
     padding-left 0.15s ease,
@@ -396,7 +396,7 @@
 }
 
 .listRow:hover {
-  background: #1a1a1a;
+  background: var(--knox-bg-subtle);
   padding-left: 44px;
   padding-right: 44px;
 }
@@ -557,7 +557,7 @@
 }
 
 .listTitle {
-  color: #e6edf3;
+  color: var(--knox-text);
   font-size: 15px;
   font-weight: 500;
   line-height: 1.35;
@@ -567,7 +567,7 @@
 }
 
 .listMeta {
-  color: #8c8c8c;
+  color: var(--knox-text-muted);
   font-size: 13px;
   margin-top: 4px;
 }
@@ -588,7 +588,7 @@
 }
 
 .listMoreBtn {
-  color: rgba(255, 255, 255, 0.65) !important;
+  color: var(--knox-text-secondary) !important;
 }
 
 .listMoreBtn:hover {
@@ -604,7 +604,7 @@
   flex-wrap: wrap;
   padding: 10px 14px;
   margin-bottom: 12px;
-  background: #141414;
+  background: var(--knox-bg-elevated);
   border: 1px solid #ed6d00;
   border-radius: 4px;
   box-sizing: border-box;
@@ -633,7 +633,7 @@
 }
 
 .browseSelectionActionBtn {
-  color: rgba(255, 255, 255, 0.88) !important;
+  color: var(--knox-text-secondary) !important;
   width: 40px !important;
   height: 40px !important;
   min-width: 40px !important;
@@ -658,28 +658,28 @@
 }
 
 .browseSelectionClearBtn {
-  color: rgba(255, 255, 255, 0.88) !important;
+  color: var(--knox-text-secondary) !important;
   display: inline-flex !important;
   align-items: center;
   gap: 6px;
 }
 
 .browseSelectionClearBtn:hover {
-  color: #fff !important;
+  color: var(--knox-text) !important;
 }
 
 /* —— 表格视图（Browse） —— */
 .browseTableWrap {
-  border: 1px solid #2a3140;
+  border: 1px solid var(--knox-border-strong);
   border-radius: 6px;
   overflow: hidden;
   overflow-x: auto;
-  background: #12151c;
+  background: var(--knox-bg-tint);
 }
 
 .browseTableHead {
-  background: #1c2433;
-  border-bottom: 1px solid #2a3140;
+  background: var(--knox-bg-tint-strong);
+  border-bottom: 1px solid var(--knox-border-strong);
 }
 
 .browseTableHeadRow {
@@ -692,12 +692,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-right: 1px solid #2a3140;
+  border-right: 1px solid var(--knox-border-strong);
   min-width: 0;
 }
 
 .browseColPickerTrigger {
-  color: rgba(255, 255, 255, 0.75) !important;
+  color: var(--knox-text-secondary) !important;
 }
 
 .browseColPickerTrigger:hover {
@@ -706,8 +706,8 @@
 
 .browseColPickerOverlay :global(.ant-popover-inner) {
   padding: 10px 12px;
-  background: #141414 !important;
-  border: 1px solid #333;
+  background: var(--knox-bg-elevated) !important;
+  border: 1px solid var(--knox-border-strong);
 }
 
 .browseColPickerList {
@@ -730,7 +730,7 @@
 }
 
 .browseColPickerMuted {
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
 }
 
 .browseColPickerOverlay :global(.ant-checkbox-checked .ant-checkbox-inner) {
@@ -749,10 +749,10 @@
   gap: 6px;
   padding: 0 10px;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--knox-text-secondary);
   cursor: pointer;
   user-select: none;
-  border-right: 1px solid #2a3140;
+  border-right: 1px solid var(--knox-border-strong);
   transition: background 0.12s ease;
   min-width: 0;
 }
@@ -763,16 +763,16 @@
 }
 
 .browseTh:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--knox-bg-hover);
 }
 
 .browseSortIcon {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--knox-text-muted);
 }
 
 .browseTableBody {
-  background: #12151c;
+  background: var(--knox-bg-tint);
 }
 
 .browseTr {
@@ -780,7 +780,7 @@
   align-items: center;
   min-height: 48px;
   padding: 4px 0;
-  border-bottom: 1px solid #232a36;
+  border-bottom: 1px solid var(--knox-border);
   cursor: pointer;
   transition: background 0.12s ease;
 }
@@ -790,22 +790,22 @@
 }
 
 .browseTr[data-stripe] {
-  background: #161a22;
+  background: var(--knox-bg-tint-strong);
 }
 
 .browseTr:hover {
-  background: #242a35 !important;
+  background: var(--knox-bg-tint-strong) !important;
 }
 
 .browseTr[data-selected] {
-  background: #1e2430 !important;
+  background: var(--knox-bg-tint-strong) !important;
 }
 
 .browseTdGutter {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-right: 1px solid #232a36;
+  border-right: 1px solid var(--knox-border);
   min-width: 0;
   padding: 0 2px;
   box-sizing: border-box;
@@ -814,11 +814,11 @@
 .browseTd {
   padding: 0 10px;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--knox-text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  border-right: 1px solid #232a36;
+  border-right: 1px solid var(--knox-border);
   min-width: 0;
 }
 
@@ -826,8 +826,8 @@
   position: relative;
   padding: 0 10px;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.88);
-  border-right: 1px solid #232a36;
+  color: var(--knox-text-secondary);
+  border-right: 1px solid var(--knox-border);
   min-width: 0;
 }
 
@@ -909,9 +909,9 @@
 }
 
 .browseGutterSelect:hover {
-  border-color: #fff;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  border-color: var(--knox-border-soft);
+  background: var(--knox-bg-active);
+  color: var(--knox-text);
 }
 
 .browseGutterSelect[data-selected] {
@@ -933,7 +933,7 @@
   height: 30px;
   padding: 0 0 0 2px;
   margin: 0;
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--knox-border-soft);
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.35);
   color: #fff;
@@ -962,7 +962,7 @@
 }
 
 .browseRowMoreBtn {
-  color: rgba(255, 255, 255, 0.65) !important;
+  color: var(--knox-text-secondary) !important;
 }
 
 .browseRowMoreBtn:hover {
@@ -973,8 +973,8 @@
   display: flex;
   justify-content: flex-end;
   padding: 12px 14px;
-  border-top: 1px solid #2a3140;
-  background: #161a22;
+  border-top: 1px solid var(--knox-border-strong);
+  background: var(--knox-bg-tint-strong);
 }
 
 @media (max-width: 900px) {

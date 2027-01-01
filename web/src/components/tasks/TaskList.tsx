@@ -292,15 +292,15 @@ export function TaskList({ taskType, filter: extFilter, removed, onSelectRow, on
       render: (_: unknown, r: ProjectionRow) =>
         r.media_id ? (
           <span style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 6, maxWidth: "100%" }}>
-            <span style={{ color: "#888", fontFamily: "monospace", flexShrink: 0 }}>#{r.media_id}</span>
+            <span style={{ color: "var(--knox-text-muted)", fontFamily: "monospace", flexShrink: 0 }}>#{r.media_id}</span>
             {r.media_title && (
-              <span style={{ color: "#d9d9d9", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <span style={{ color: "var(--knox-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {r.media_title}
               </span>
             )}
           </span>
         ) : (
-          <span style={{ color: "#555" }}>-</span>
+          <span style={{ color: "var(--knox-text-muted)" }}>-</span>
         ),
     },
     {
@@ -320,7 +320,7 @@ export function TaskList({ taskType, filter: extFilter, removed, onSelectRow, on
       width: 80,
       sorter: (a, b) => a.effective_priority - b.effective_priority,
       render: (_: unknown, r: ProjectionRow) => (
-        <span style={{ color: "#888" }}>
+        <span style={{ color: "var(--knox-text-muted)" }}>
           {r.base_priority}
           {r.effective_priority !== r.base_priority && (
             <span style={{ color: "#1677ff" }}>→{r.effective_priority}</span>
@@ -333,7 +333,7 @@ export function TaskList({ taskType, filter: extFilter, removed, onSelectRow, on
       key: "info",
       ellipsis: true,
       render: (_: unknown, r: ProjectionRow) => (
-        <span style={{ color: "#888", fontSize: 12 }}>
+        <span style={{ color: "var(--knox-text-muted)", fontSize: 12 }}>
           {r.terminal_reason
             ? r.terminal_reason
             : r.removed_at
@@ -348,7 +348,7 @@ export function TaskList({ taskType, filter: extFilter, removed, onSelectRow, on
       key: "updated_at",
       width: 150,
       sorter: (a, b) => new Date(a.updated_at).getTime() - new Date(b.updated_at).getTime(),
-      render: (v: string) => <span style={{ color: "#888", fontSize: 12 }}>{v ? new Date(v).toLocaleString() : "-"}</span>,
+      render: (v: string) => <span style={{ color: "var(--knox-text-muted)", fontSize: 12 }}>{v ? new Date(v).toLocaleString() : "-"}</span>,
     },
     {
       title: t("common.actions"),
@@ -460,7 +460,7 @@ export function TaskList({ taskType, filter: extFilter, removed, onSelectRow, on
         </Space>
 
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ color: "#888", fontSize: 13 }}>
+          <span style={{ color: "var(--knox-text-muted)", fontSize: 13 }}>
             {selectedRowKeys.length > 0
               ? t("tasks.control.batch_selected", { count: String(selectedRowKeys.length) })
               : `${t("tasks.control.total")}: ${total}`}

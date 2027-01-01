@@ -1,3 +1,4 @@
+import { withContext } from "../lib/contextPath";
 import { Dropdown, Modal, Popover, Progress, Tag, Typography, message } from "antd";
 import type { MenuProps } from "antd";
 import {
@@ -24,6 +25,9 @@ import {
   addPlaylistItem,
   createScrapeTasks,
   deleteMedia,
+  derivedVideoPosterSrc,
+  normalizeListPosterUrl,
+  withAccessToken,
   extractAudioTrack,
   extractKeyframes,
   fetchLibraries,
@@ -95,12 +99,51 @@ function historyRowKey(h: HistoryItem): string {
   return String(h.media_id);
 }
 
-/** 缂佈呯敾鐟欏倻婀呴敍姘亾閸嬫粓浼勭純鈺€绗岀憴鎺撶垼闁槒绶€靛綊缍堥妴灞炬付鏉╂垶鍧婇崝鐘垫畱閻㈤潧濂栭妴宥忕幢閹靛綊鍣洪悙褰掆偓澶婃倱鐠囷附鍎忔い?*/
+function historyArtworkUrl(value?: string): string {
+  const url = normalizeListPosterUrl(value ?? "");
+  // Never attach the session token to a remote artwork URL.
+  if (!url.startsWith("/") || url.startsWith("//") || url.includes("\\")) return url;
+  return withAccessToken(url);
+}
+
+function HistoryCover({ sources }: { sources: string[] }) {
+  const t = useT();
+  const [index, setIndex] = useState(0);
+  const [retried, setRetried] = useState(false);
+  const src = sources[index];
+  useEffect(() => {
+    if (src || retried) return;
+    const timer = window.setTimeout(() => {
+      setRetried(true);
+      setIndex(0);
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [src, retried]);
+
+  if (!src) {
+    return (
+      <div className={styles.historyPlaceholder}>
+        {retried && <><FileImageOutlined /><span>{t("pages.home.no_poster")}</span></>}
+      </div>
+    );
+  }
+  return (
+    <img
+      key={index}
+      className={styles.thumb169Cover}
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onError={() => setIndex(index + 1)}
+    />
+  );
+}
+
 function HistoryContinueCard({
   h,
+  generation,
   nav,
-  thumbSrc,
-  posterGeneration,
   pct,
   selected,
   onToggleSelect,
@@ -109,9 +152,8 @@ function HistoryContinueCard({
   t,
 }: {
   h: HistoryItem;
+  generation: number;
   nav: ReturnType<typeof useNavigate>;
-  thumbSrc: string;
-  posterGeneration?: number;
   pct: number;
   selected: boolean;
   onToggleSelect: () => void;
@@ -119,11 +161,12 @@ function HistoryContinueCard({
   buildHomeMediaMenu: (mediaId: number, extra?: { isWatched?: boolean; fromContinueWatching?: boolean }) => MenuProps;
   t: TranslateFn;
 }) {
-  const [posterFailed, setPosterFailed] = useState(false);
-
-  useEffect(() => {
-    setPosterFailed(false);
-  }, [thumbSrc, posterGeneration]);
+  // The authenticated endpoint resolves encrypted, object-store and legacy posters.
+  const sources = Array.from(new Set([
+    historyArtworkUrl(h.backdrop_url),
+    historyArtworkUrl(h.poster_url),
+    derivedVideoPosterSrc(h.media_id),
+  ].filter(Boolean)));
 
   const homeMediaMenu = useMemo(
     () =>
@@ -163,18 +206,7 @@ function HistoryContinueCard({
           nav(`/detail/${h.media_id}`);
         }}
       >
-        {posterFailed ? (
-          <div className={styles.posterEmptyMovieSolid} aria-hidden />
-        ) : (
-          <img
-            className={styles.thumb169Cover}
-            src={thumbSrc}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onError={() => setPosterFailed(true)}
-          />
-        )}
+        <HistoryCover key={JSON.stringify([generation, ...sources])} sources={sources} />
         <div
           className={styles.thumb169Overlay}
           onClick={(e) => {
@@ -247,7 +279,7 @@ function HistoryContinueCard({
       >
         <div className={styles.thumb169Title}>{h.title || t("pages.home.untitled")}</div>
         <div className={styles.thumb169Sub}>
-          {pct}% 璺?{formatYear(h.file_path)}
+          {pct}% · {formatYear(h.file_path)}
         </div>
         <div className={styles.thumb169Tags}>
           {h.completed === 1 ? <Tag color="green" style={{ marginInlineEnd: 0, flexShrink: 0 }}>{t("pages.home.completed")}</Tag> : null}
@@ -755,21 +787,12 @@ export function HomePageSession() {
 
   const allRecent = useMemo(() => flattenHomeRecent(recentBySection), [recentBySection]);
 
-  /** Prefer poster_url from recent list when the same media appears in閵嗗瞼鎴风紒顓☆潎閻鈧? */
-  const recentPosterById = useMemo(() => {
-    const m = new Map<number, Pick<MediaItem, "poster_url" | "ingest_generation" | "publication_state">>();
-    for (const r of allRecent) {
-      const u = (r.poster_url || "").trim();
-      if (u || r.ingest_generation !== undefined || r.publication_state !== undefined) {
-        m.set(r.id, {
-          poster_url: u,
-          ingest_generation: r.ingest_generation,
-          publication_state: r.publication_state,
-        });
-      }
-    }
-    return m;
-  }, [allRecent]);
+  // Shelf polling can signal a republished video while history stays mounted.
+  // It never supplies the history card's artwork URLs.
+  const recentGenerations = useMemo(
+    () => new Map(allRecent.map((item) => [item.id, item.ingest_generation ?? 0])),
+    [allRecent],
+  );
 
   const movieShelfItems = recentBySection.get("movie") ?? [];
 
@@ -1410,7 +1433,7 @@ export function HomePageSession() {
                     {lib.preview_url ? (
                       <img
                         className={styles.libPreviewImg}
-                        src={lib.preview_url}
+                        src={withContext(lib.preview_url)}
                         alt=""
                         loading="lazy"
                         decoding="async"
@@ -1502,19 +1525,13 @@ export function HomePageSession() {
               {history.map((h) => {
                 const dur = h.duration > 0 ? h.duration : 1;
                 const pct = Math.min(100, Math.round((h.position / dur) * 100));
-                const recentPoster = recentPosterById.get(h.media_id);
-                const thumbSrc = mediaPosterSrc({
-                  id: h.media_id,
-                  poster_url: recentPoster?.poster_url || "",
-                });
                 const rowKey = historyRowKey(h);
                 return (
                   <HistoryContinueCard
                     key={rowKey}
                     h={h}
+                    generation={Math.max(h.ingest_generation ?? 0, recentGenerations.get(h.media_id) ?? 0)}
                     nav={nav}
-                    thumbSrc={thumbSrc}
-                    posterGeneration={recentPoster?.ingest_generation}
                     pct={pct}
                     selected={historySelectedKeys.has(rowKey)}
                     onToggleSelect={() => toggleHistoryRow(rowKey)}

@@ -1,5 +1,5 @@
 .modal :global(.ant-modal-content) {
-  background: #1c2228;
+  background: var(--knox-bg-elevated);
   border-radius: 10px;
   padding: 0;
 }
@@ -12,13 +12,13 @@
 }
 
 .modal :global(.ant-modal-title) {
-  color: #fff;
+  color: var(--knox-text);
   font-size: 16px;
   font-weight: 600;
 }
 
 .modal :global(.ant-modal-close) {
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--knox-text-secondary);
 }
 
 .modal :global(.ant-modal-body) {
@@ -26,9 +26,9 @@
 }
 
 .input {
-  background: #12171c !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
-  color: #fff !important;
+  background: var(--knox-bg-tint) !important;
+  border-color: var(--knox-border-soft) !important;
+  color: var(--knox-text) !important;
   border-radius: 8px;
   height: 44px;
 }
@@ -40,7 +40,7 @@
 }
 
 .input::placeholder {
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--knox-text-muted);
 }
 
 .confirmBtn {

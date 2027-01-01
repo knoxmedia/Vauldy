@@ -15,6 +15,12 @@ import (
 
 type mediaSort string
 
+// Keep history and media shelves on the same artwork precedence. A malformed
+// metadata record must not prevent the other history items from loading.
+const mediaArtworkSQL = `
+CASE WHEN json_valid(m.meta_json) THEN COALESCE(NULLIF(TRIM(json_extract(m.meta_json,'$.scrape.poster')),''),NULLIF(TRIM(json_extract(m.meta_json,'$.scrape.extra.poster')),'')) END,
+CASE WHEN json_valid(m.meta_json) THEN COALESCE(NULLIF(TRIM(json_extract(m.meta_json,'$.scrape.backdrop')),''),NULLIF(TRIM(json_extract(m.meta_json,'$.scrape.extra.backdrop')),''),NULLIF(TRIM(json_extract(m.meta_json,'$.scrape.extra.series_backdrop')),'')) END`
+
 const optimizationAssetRecordedSQL = `CASE
  WHEN lower(COALESCE(m.file_type,''))!='video' OR NULLIF(TRIM(m.file_path),'') IS NULL THEN 0
  WHEN lower(TRIM(m.file_path)) NOT LIKE '%.enc' THEN 1
@@ -217,8 +223,7 @@ SELECT m.id,m.library_id,m.file_id,m.title,m.original_title,m.file_path,m.file_t
 pmax.last_play_at,COALESCE(pu.completed,0),
 COALESCE(NULLIF(json_extract(m.meta_json,'$.scrape.release_date'),''),NULLIF(json_extract(m.meta_json,'$.release_date'),'')),
 COALESCE(CAST(NULLIF(json_extract(m.meta_json,'$.scrape.year'),'') AS INTEGER),CAST(NULLIF(json_extract(m.meta_json,'$.year'),'') AS INTEGER),CAST(substr(COALESCE(NULLIF(json_extract(m.meta_json,'$.scrape.release_date'),''),NULLIF(json_extract(m.meta_json,'$.release_date'),'')),1,4) AS INTEGER),0),
-COALESCE(NULLIF(TRIM(json_extract(m.meta_json,'$.scrape.poster')),''),NULLIF(TRIM(json_extract(m.meta_json,'$.scrape.extra.poster')),'')),
-COALESCE(NULLIF(TRIM(json_extract(m.meta_json,'$.scrape.backdrop')),''),NULLIF(TRIM(json_extract(m.meta_json,'$.scrape.extra.backdrop')),''),NULLIF(TRIM(json_extract(m.meta_json,'$.scrape.extra.series_backdrop')),'')),
+` + mediaArtworkSQL + `,
 NULLIF(json_extract(m.meta_json,'$.photo.taken_at'),''),COALESCE(json_extract(m.meta_json,'$.photo.tags'),'[]'),
 mt.album_id,COALESCE(NULLIF(TRIM(ma.title),''),''),COALESCE(NULLIF(TRIM(mt.artist_display),''),NULLIF(TRIM(ar.name),''),''),
 CASE WHEN COALESCE(json_extract(m.meta_json,'$.scrape.source'),'') NOT IN ('','aggregated-stub') AND COALESCE(json_extract(m.meta_json,'$.scrape.extra.note'),'')!='stub' AND (NULLIF(TRIM(json_extract(m.meta_json,'$.scrape.overview')),'') IS NOT NULL OR NULLIF(TRIM(json_extract(m.meta_json,'$.scrape.poster')),'') IS NOT NULL OR NULLIF(TRIM(json_extract(m.meta_json,'$.scrape.extra.poster')),'') IS NOT NULL OR CAST(NULLIF(json_extract(m.meta_json,'$.scrape.rating'),'') AS REAL)>0 OR NULLIF(TRIM(json_extract(m.meta_json,'$.scrape.release_date')),'') IS NOT NULL OR NULLIF(TRIM(json_extract(m.meta_json,'$.scrape.extra.tmdb_id')),'') IS NOT NULL OR NULLIF(TRIM(json_extract(m.meta_json,'$.scrape.extra.imdb_id')),'') IS NOT NULL) THEN 1 ELSE 0 END,

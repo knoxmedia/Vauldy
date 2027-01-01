@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"database/sql/driver"
+	"encoding/json"
 	"fmt"
 	"image"
 	"image/jpeg"
@@ -12,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -258,36 +260,186 @@ func TestPhotoAuxiliaryGETsRequireLibraryAccess(t *testing.T) {
 	}
 }
 
-func TestFolderScopedUserCannotReadPhotoAggregates(t *testing.T) {
+func TestFolderScopedUserReadsPhotoAggregatesInsideAllowedFolders(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	db, _ := openPhotoGETWriteCountingDB(t)
-	if _, err := db.Exec(`INSERT INTO user(id,username,password,role,can_play,library_scope) VALUES(4,'folder-user','x','user',1,'selected');
-		INSERT INTO user_library_permission(user_id,library_id) VALUES(4,1);
-		INSERT INTO user_library_folder_permission(user_id,library_id,folder_path) VALUES(4,1,'E:/photos/allowed')`); err != nil {
+	_, err := db.Exec(`UPDATE media SET file_path='E:/photos/hidden/10.jpg', meta_json='{"photo":{"tags":["风景","保存"],"place_id":"hidden-place","location_name":"Hidden City"}}' WHERE id=10;
+		INSERT INTO media(id,library_id,file_id,title,file_path,file_type,meta_json,status) VALUES
+		(11,1,'photo-11','Allowed','E:/photos/allowed/11.jpg','image','{"photo":{"tags":["人物","custom-ok"],"place_id":"park","location_name":"Park"}}','active'),
+		(12,1,'photo-12','Sibling','E:/photos/allowed-extra/12.jpg','image','{"photo":{"tags":["美食"],"place_id":"cafe","location_name":"Cafe"}}','active'),
+		(13,1,'photo-13','Nested','E:/photos/allowed/nested/13.jpg','image','{"photo":{"tags":["人物"],"place_id":"park","location_name":"Park"}}','active'),
+		(14,1,'photo-14','Win','E:\photos\allowed\win.jpg','image','{"photo":{"tags":["custom-win"]}}','active'),
+		(15,1,'photo-15','Case','e:/Photos/Allowed/case.JPG','image','{"photo":{"tags":["custom-case"]}}','active');
+		INSERT INTO photo_person(id,library_id,label,cover_face_id,media_count) VALUES
+		(21,1,'Ada',41,2),(22,1,'HiddenOnly',40,1),(23,1,'SiblingOnly',42,1),(24,1,'Shared',45,2);
+		INSERT INTO photo_face(id,media_id,library_id,person_id,bbox_x,bbox_y,bbox_w,bbox_h) VALUES
+		(40,10,1,22,0,0,1,1),(45,10,1,24,0,0,1,1),(41,11,1,21,0,0,1,1),(46,11,1,24,0,0,1,1),(42,12,1,23,0,0,1,1),(43,13,1,21,0,0,1,1);
+		INSERT INTO photo_classify_task(media_id,status) VALUES(11,'done'),(12,'failed'),(13,'pending'),(14,'done'),(15,'done');
+		INSERT INTO photo_location_task(media_id,library_id,status) VALUES(11,1,'done'),(12,1,'failed'),(13,1,'running');
+		INSERT INTO photo_face_task(media_id,library_id,status) VALUES(11,1,'done'),(12,1,'failed'),(13,1,'pending'),(14,1,'done'),(15,1,'done');
+		INSERT INTO user(id,username,password,role,can_play,library_scope) VALUES(4,'folder-user','x','user',1,'selected'),(5,'full-user','x','user',1,'selected');
+		INSERT INTO user_library_permission(user_id,library_id) VALUES(4,1),(5,1);
+		INSERT INTO user_library_folder_permission(user_id,library_id,folder_path) VALUES(4,1,'E:/photos/allowed')`)
+	if err != nil {
 		t.Fatal(err)
 	}
 	h := &Handler{App: &app.App{DB: db}, runningScans: map[int64]scanRuntime{}}
 	h.PhotoClassifyWorker = photoclass.NewWorker(db, nil, "", "", "", nil)
 	h.PhotoLocationWorker = photogeocode.NewWorker(db, nil, nil)
 	h.PhotoFaceWorker = photoface.NewWorker(db, nil, nil, "", "", "", nil)
-	for _, tc := range []struct {
-		name string
-		call func(*gin.Context)
-	}{
-		{"categories", h.ListPhotoCategories}, {"places", h.ListPhotoPlaces}, {"persons", h.ListPhotoPersons},
-		{"classify progress", h.PhotoClassifyProgress}, {"location progress", h.PhotoLocationProgress}, {"face progress", h.PhotoFaceProgress},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			w := httptest.NewRecorder()
-			c, _ := gin.CreateTestContext(w)
-			c.Request = httptest.NewRequest(http.MethodGet, "/api/v1/library/1/photo", nil)
-			c.Params = gin.Params{{Key: "id", Value: "1"}}
-			setUserCtx(c, 4, "user", "folder-user")
-			tc.call(c)
-			if w.Code != http.StatusForbidden || w.Body.String() != `{"error":"folder-scoped photo aggregate unavailable"}` {
-				t.Fatalf("status=%d body=%s", w.Code, w.Body.String())
-			}
-		})
+	call := func(user int64, fn func(*gin.Context)) *httptest.ResponseRecorder {
+		t.Helper()
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request = httptest.NewRequest(http.MethodGet, "/api/v1/library/1/photo", nil)
+		c.Params = gin.Params{{Key: "id", Value: "1"}}
+		setUserCtx(c, user, "user", "user")
+		fn(c)
+		return w
+	}
+	folder := call(4, h.ListPhotoCategories)
+	if folder.Code != http.StatusOK {
+		t.Fatalf("categories status=%d body=%s", folder.Code, folder.Body.String())
+	}
+	var categories struct {
+		Items []struct {
+			ID    string `json:"id"`
+			Count int64  `json:"count"`
+		} `json:"items"`
+		Total int64 `json:"total"`
+	}
+	if err = json.Unmarshal(folder.Body.Bytes(), &categories); err != nil {
+		t.Fatal(err)
+	}
+	gotCats := map[string]int64{}
+	for _, item := range categories.Items {
+		gotCats[item.ID] = item.Count
+	}
+	if categories.Total != 4 || gotCats["all"] != 4 || gotCats["people"] != 2 || gotCats["custom:custom-ok"] != 1 || gotCats["custom:custom-win"] != 1 || gotCats["custom:custom-case"] != 1 || len(gotCats) != 5 {
+		t.Fatalf("categories=%s", folder.Body.String())
+	}
+	for _, hidden := range []string{"landscape", "food", "hidden-place", "Hidden City", "Cafe", "HiddenOnly", "SiblingOnly"} {
+		if strings.Contains(folder.Body.String(), hidden) {
+			t.Fatalf("categories leaked %q in %s", hidden, folder.Body.String())
+		}
+	}
+
+	places := call(4, h.ListPhotoPlaces)
+	if places.Code != http.StatusOK {
+		t.Fatalf("places status=%d body=%s", places.Code, places.Body.String())
+	}
+	var placeBody struct {
+		Items []struct {
+			ID      string `json:"id"`
+			Name    string `json:"name"`
+			Count   int64  `json:"count"`
+			CoverID int64  `json:"cover_id"`
+		} `json:"items"`
+	}
+	if err = json.Unmarshal(places.Body.Bytes(), &placeBody); err != nil {
+		t.Fatal(err)
+	}
+	if len(placeBody.Items) != 1 || placeBody.Items[0].ID != "park" || placeBody.Items[0].Name != "Park" || placeBody.Items[0].Count != 2 || placeBody.Items[0].CoverID != 11 {
+		t.Fatalf("places=%s", places.Body.String())
+	}
+
+	persons := call(4, h.ListPhotoPersons)
+	if persons.Code != http.StatusOK {
+		t.Fatalf("persons status=%d body=%s", persons.Code, persons.Body.String())
+	}
+	var personBody struct {
+		Items []struct {
+			ID          int64  `json:"id"`
+			Name        string `json:"name"`
+			Count       int64  `json:"count"`
+			CoverFaceID int64  `json:"cover_face_id"`
+		} `json:"items"`
+	}
+	if err = json.Unmarshal(persons.Body.Bytes(), &personBody); err != nil {
+		t.Fatal(err)
+	}
+	gotPersons := map[int64]struct {
+		Name  string
+		Count int64
+		Cover int64
+	}{}
+	for _, item := range personBody.Items {
+		gotPersons[item.ID] = struct {
+			Name  string
+			Count int64
+			Cover int64
+		}{item.Name, item.Count, item.CoverFaceID}
+	}
+	ada, shared := gotPersons[21], gotPersons[24]
+	if len(gotPersons) != 2 || ada.Name != "Ada" || ada.Count != 2 || ada.Cover != 41 || shared.Name != "Shared" || shared.Count != 1 || shared.Cover != 46 {
+		t.Fatalf("persons=%s", persons.Body.String())
+	}
+	for _, hidden := range []string{`"name":"Person"`, `"name":"HiddenOnly"`, `"name":"SiblingOnly"`, `"cover_face_id":40`, `"cover_face_id":42`, `"cover_face_id":45`} {
+		if strings.Contains(persons.Body.String(), hidden) {
+			t.Fatalf("persons leaked %q in %s", hidden, persons.Body.String())
+		}
+	}
+
+	classify := call(4, h.PhotoClassifyProgress)
+	assertPhotoProgress(t, classify, 4, 4, 1, 100)
+	location := call(4, h.PhotoLocationProgress)
+	assertPhotoProgress(t, location, 4, 2, 1, 50)
+	face := call(4, h.PhotoFaceProgress)
+	var faceBody struct {
+		Total     int64 `json:"total"`
+		Processed int64 `json:"processed"`
+		Detected  int64 `json:"detected"`
+		Pending   int64 `json:"pending"`
+		Failed    int64 `json:"failed"`
+		Percent   int   `json:"percent"`
+	}
+	if face.Code != http.StatusOK {
+		t.Fatalf("face status=%d body=%s", face.Code, face.Body.String())
+	}
+	if err = json.Unmarshal(face.Body.Bytes(), &faceBody); err != nil {
+		t.Fatal(err)
+	}
+	if faceBody.Total != 4 || faceBody.Processed != 3 || faceBody.Detected != 2 || faceBody.Pending != 1 || faceBody.Failed != 0 || faceBody.Percent != 75 {
+		t.Fatalf("face=%s", face.Body.String())
+	}
+
+	fullCategories := call(5, h.ListPhotoCategories)
+	if fullCategories.Code != http.StatusOK || !strings.Contains(fullCategories.Body.String(), `"id":"landscape"`) || !strings.Contains(fullCategories.Body.String(), `"id":"people"`) {
+		t.Fatalf("full categories=%d %s", fullCategories.Code, fullCategories.Body.String())
+	}
+	fullPlaces := call(5, h.ListPhotoPlaces)
+	if fullPlaces.Code != http.StatusOK || !strings.Contains(fullPlaces.Body.String(), "hidden-place") || !strings.Contains(fullPlaces.Body.String(), `"id":"cafe"`) {
+		t.Fatalf("full places=%d %s", fullPlaces.Code, fullPlaces.Body.String())
+	}
+	fullPersons := call(5, h.ListPhotoPersons)
+	if fullPersons.Code != http.StatusOK || !strings.Contains(fullPersons.Body.String(), "HiddenOnly") {
+		t.Fatalf("full persons=%d %s", fullPersons.Code, fullPersons.Body.String())
+	}
+	fullClassify := call(5, h.PhotoClassifyProgress)
+	assertPhotoProgress(t, fullClassify, 6, 6, 3, 100)
+}
+
+func assertPhotoProgress(t *testing.T, w *httptest.ResponseRecorder, total, done, pending int64, percent int) {
+	t.Helper()
+	if w.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", w.Code, w.Body.String())
+	}
+	var body struct {
+		Total      int64 `json:"total"`
+		Classified int64 `json:"classified"`
+		Located    int64 `json:"located"`
+		Pending    int64 `json:"pending"`
+		Percent    int   `json:"percent"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	gotDone := body.Classified
+	if strings.Contains(w.Body.String(), `"located"`) {
+		gotDone = body.Located
+	}
+	if body.Total != total || gotDone != done || body.Pending != pending || body.Percent != percent {
+		t.Fatalf("progress=%s", w.Body.String())
 	}
 }
 

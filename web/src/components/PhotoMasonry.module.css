@@ -28,8 +28,8 @@
   border-radius: 12px;
   overflow: hidden;
   isolation: isolate;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--knox-bg-subtle);
+  border: 1px solid var(--knox-border);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
   line-height: 0;
   transition:
@@ -40,7 +40,7 @@
 
 .cell:hover .item {
   transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: var(--knox-border-strong);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
 }
 
@@ -60,7 +60,7 @@
   padding: 0 2px;
   font-size: 12px;
   line-height: 1.4;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--knox-text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

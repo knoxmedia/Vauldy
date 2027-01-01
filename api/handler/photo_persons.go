@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"net/http"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -19,7 +20,12 @@ func (h *Handler) ListPhotoPersons(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid library id"})
 		return
 	}
-	if !h.requirePhotoAggregateAccess(c, libraryID) {
+	folders, ok := h.photoAggregateReadFolders(c, libraryID)
+	if !ok {
+		return
+	}
+	if len(folders) > 0 {
+		h.listScopedPhotoPersons(c, libraryID, folders)
 		return
 	}
 	rows, err := h.App.DB.Query(`
@@ -54,6 +60,92 @@ func (h *Handler) ListPhotoPersons(c *gin.Context) {
 		}
 		items = append(items, row)
 	}
+	c.JSON(http.StatusOK, gin.H{"items": items})
+}
+
+func (h *Handler) listScopedPhotoPersons(c *gin.Context, libraryID int64, folders []string) {
+	rows, err := h.App.DB.QueryContext(c.Request.Context(), `
+		SELECT p.id, COALESCE(p.label, ''), COALESCE(p.cover_face_id, 0), f.id, m.id, COALESCE(m.file_path, '')
+		FROM photo_person p
+		JOIN photo_face f ON f.person_id = p.id
+		JOIN media m ON m.id = f.media_id
+		WHERE p.library_id = ? AND m.library_id = ? AND m.file_type = 'image' AND m.status = 'active'
+	`, libraryID, libraryID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	defer rows.Close()
+
+	type personAgg struct {
+		label    string
+		coverID  int64
+		hasCover bool
+		fallback int64
+		hasFace  bool
+		media    map[int64]struct{}
+	}
+	aggs := map[int64]*personAgg{}
+	for rows.Next() {
+		var personID, storedCover, faceID, mediaID int64
+		var label, filePath string
+		if rows.Scan(&personID, &label, &storedCover, &faceID, &mediaID, &filePath) != nil {
+			continue
+		}
+		if !folderAllowsMedia(folders, filePath) {
+			continue
+		}
+		agg := aggs[personID]
+		if agg == nil {
+			agg = &personAgg{label: label, media: map[int64]struct{}{}}
+			aggs[personID] = agg
+		}
+		agg.media[mediaID] = struct{}{}
+		if storedCover > 0 && faceID == storedCover {
+			agg.hasCover = true
+			agg.coverID = faceID
+		}
+		if !agg.hasFace || faceID < agg.fallback {
+			agg.fallback = faceID
+			agg.hasFace = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	type personRow struct {
+		ID          int64  `json:"id"`
+		Name        string `json:"name"`
+		Count       int64  `json:"count"`
+		CoverFaceID int64  `json:"cover_face_id,omitempty"`
+		label       string
+	}
+	items := make([]personRow, 0, len(aggs))
+	for id, agg := range aggs {
+		if len(agg.media) == 0 {
+			continue
+		}
+		cover := agg.fallback
+		if agg.hasCover {
+			cover = agg.coverID
+		}
+		name := strings.TrimSpace(agg.label)
+		if name == "" {
+			name = "未命名人物"
+		}
+		items = append(items, personRow{ID: id, Name: name, Count: int64(len(agg.media)), CoverFaceID: cover, label: agg.label})
+	}
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].Count != items[j].Count {
+			return items[i].Count > items[j].Count
+		}
+		if items[i].label != items[j].label {
+			return items[i].label < items[j].label
+		}
+		return items[i].ID < items[j].ID
+	})
 	c.JSON(http.StatusOK, gin.H{"items": items})
 }
 

@@ -22,9 +22,9 @@
   height: 32px;
   padding: 0 12px;
   border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.88);
+  border: 1px solid var(--knox-border-soft);
+  background: var(--knox-bg-hover);
+  color: var(--knox-text-secondary);
   font-size: 13px;
   cursor: pointer;
   transition:
@@ -33,9 +33,9 @@
 }
 
 .folderActionBtn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.22);
-  color: #fff;
+  background: var(--knox-bg-hover);
+  border-color: var(--knox-border-soft);
+  color: var(--knox-text);
 }
 
 .folderActionBtnIconOnly {
@@ -56,7 +56,7 @@
   align-items: center;
   justify-content: center;
   font-size: 16px;
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--knox-text-secondary);
   line-height: 1;
   padding: 0 2px;
 }
@@ -83,7 +83,7 @@
   border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--knox-text-secondary);
   font-size: 13px;
   line-height: 1.4;
   cursor: pointer;
@@ -94,8 +94,8 @@
 }
 
 .categoryTab:hover {
-  color: rgba(255, 255, 255, 0.88);
-  background: rgba(255, 255, 255, 0.06);
+  color: var(--knox-text-secondary);
+  background: var(--knox-bg-hover);
 }
 
 .categoryTabActive {
@@ -108,8 +108,8 @@
   min-width: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.72);
+  background: var(--knox-bg-hover);
+  color: var(--knox-text-secondary);
   font-size: 11px;
   line-height: 18px;
   text-align: center;
@@ -141,13 +141,13 @@
   padding: 0;
   border: none;
   background: none;
-  color: #00a4dc;
+  color: var(--knox-accent-link);
   font-size: 13px;
   cursor: pointer;
 }
 
 .folderSidebarBack:hover {
-  color: #4cc3e0;
+  color: var(--knox-accent-link);
   text-decoration: underline;
 }
 
@@ -155,10 +155,10 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  border: 1px solid #2a3140;
+  border: 1px solid var(--knox-border-strong);
   border-radius: 8px;
   overflow: hidden;
-  background: #12151c;
+  background: var(--knox-bg-tint);
 }
 
 .folderSidebarItem {
@@ -169,9 +169,9 @@
   width: 100%;
   padding: 10px 12px;
   border: none;
-  border-bottom: 1px solid #232a36;
+  border-bottom: 1px solid var(--knox-border);
   background: transparent;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--knox-text-secondary);
   font-size: 13px;
   text-align: left;
   cursor: pointer;
@@ -182,7 +182,7 @@
 }
 
 .folderSidebarItem:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--knox-bg-hover);
 }
 
 .folderSidebarItemActive {
@@ -199,7 +199,7 @@
 
 .folderSidebarCount {
   flex-shrink: 0;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
   font-size: 12px;
 }
 
@@ -224,7 +224,7 @@
   aspect-ratio: 2 / 3;
   border-radius: 6px;
   overflow: hidden;
-  background: #1a2229;
+  background: var(--knox-bg-tint-strong);
   border: 2px solid transparent;
   cursor: pointer;
   transition: border-color 0.15s ease;
@@ -262,7 +262,7 @@
 
 .folderTitle {
   margin-top: 8px;
-  color: #fff;
+  color: var(--knox-text);
   font-size: 13px;
   line-height: 1.35;
   white-space: nowrap;
@@ -284,8 +284,8 @@
   min-width: 0;
   padding: 14px 16px 12px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--knox-bg-hover);
+  border: 1px solid var(--knox-border-soft);
   cursor: pointer;
   transition:
     background 0.12s ease,
@@ -293,7 +293,7 @@
 }
 
 .folderListCard:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--knox-bg-hover);
   border-color: rgba(0, 164, 220, 0.4);
 }
 
@@ -306,7 +306,7 @@
 }
 
 .folderListCardTitle {
-  color: #fff;
+  color: var(--knox-text);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.35;
@@ -314,7 +314,7 @@
 
 .folderListCardMeta {
   margin-top: 4px;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
   font-size: 12px;
 }
 
@@ -327,13 +327,13 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--knox-text-muted);
   cursor: pointer;
 }
 
 .folderListCardMenuBtn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.88);
+  background: var(--knox-bg-hover);
+  color: var(--knox-text-secondary);
 }
 
 .folderListCardPreviews {
@@ -347,7 +347,7 @@
   aspect-ratio: 1 / 1;
   border-radius: 6px;
   overflow: hidden;
-  background: #1a2229;
+  background: var(--knox-bg-tint-strong);
 }
 
 .folderPreviewImg {
@@ -375,7 +375,7 @@
 .folderListEnd {
   margin-top: 28px;
   text-align: center;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--knox-text-muted);
   font-size: 13px;
 }
 
@@ -393,18 +393,18 @@
   width: 100%;
   padding: 12px 14px;
   margin-bottom: 10px;
-  border: 1px dashed rgba(255, 255, 255, 0.16);
+  border: 1px dashed var(--knox-border-soft);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
-  color: rgba(255, 255, 255, 0.78);
+  background: var(--knox-bg-hover);
+  color: var(--knox-text-secondary);
   font-size: 14px;
   cursor: pointer;
   text-align: left;
 }
 
 .folderSidebarNew:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.24);
+  background: var(--knox-bg-hover);
+  border-color: var(--knox-border-soft);
 }
 
 .folderSidebarNewIcon {
@@ -414,7 +414,7 @@
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--knox-bg-hover);
   font-size: 16px;
 }
 
@@ -428,12 +428,12 @@
   margin-bottom: 8px;
   border: 1px solid transparent;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
-  color: rgba(255, 255, 255, 0.82);
+  background: var(--knox-bg-hover);
+  color: var(--knox-text-secondary);
 }
 
 .folderSidebarCard:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--knox-bg-hover);
 }
 
 .folderSidebarCardMain {
@@ -462,13 +462,13 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--knox-text-muted);
   cursor: pointer;
 }
 
 .folderSidebarCardMenuBtn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.88);
+  background: var(--knox-bg-hover);
+  color: var(--knox-text-secondary);
 }
 
 .folderSidebarCardActive {
@@ -484,7 +484,7 @@
   transform: translateY(-50%);
   border-top: 8px solid transparent;
   border-bottom: 8px solid transparent;
-  border-right: 8px solid rgba(255, 255, 255, 0.06);
+  border-right: 8px solid var(--knox-border-soft);
 }
 
 .folderSidebarThumb {
@@ -493,7 +493,7 @@
   border-radius: 6px;
   overflow: hidden;
   flex-shrink: 0;
-  background: #1a2229;
+  background: var(--knox-bg-tint-strong);
 }
 
 .folderSidebarThumbImg {
@@ -514,7 +514,7 @@
 }
 
 .folderSidebarCardTitle {
-  color: #fff;
+  color: var(--knox-text);
   font-size: 14px;
   line-height: 1.35;
   white-space: nowrap;
@@ -524,7 +524,7 @@
 
 .folderSidebarCardCount {
   margin-top: 2px;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
   font-size: 12px;
 }
 
@@ -571,7 +571,7 @@
   width: 100%;
   min-width: 0;
   min-height: 0;
-  background: #1a2229;
+  background: var(--knox-bg-tint-strong);
   cursor: pointer;
   overflow: hidden;
   border: 2px solid transparent;
@@ -808,7 +808,7 @@
 }
 
 .cardTitle {
-  color: #fff;
+  color: var(--knox-text);
   font-size: 12px;
   line-height: 1.4;
   font-weight: 400;
@@ -819,7 +819,7 @@
 
 /* ——— List view ——— */
 .listWrap {
-  border: 1px solid #232323;
+  border: 1px solid var(--knox-border);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -831,8 +831,8 @@
   gap: 12px;
   min-height: 72px;
   padding: 10px 12px;
-  border-top: 1px solid #1f1f1f;
-  background: #111;
+  border-top: 1px solid var(--knox-border);
+  background: var(--knox-bg-elevated);
   transition:
     background 0.15s ease,
     padding-left 0.15s ease,
@@ -844,7 +844,7 @@
 }
 
 .listRow:hover {
-  background: #1a1a1a;
+  background: var(--knox-bg-subtle);
   padding-left: 44px;
   padding-right: 44px;
 }
@@ -948,7 +948,7 @@
 .listPosterInnerSquare {
   aspect-ratio: 1 / 1;
   border-radius: 6px;
-  background: #1a1a1a;
+  background: var(--knox-bg-subtle);
 }
 
 .listPosterMusicPlaceholder {
@@ -957,7 +957,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.22);
+  color: var(--knox-text-muted);
   pointer-events: none;
 }
 
@@ -1026,7 +1026,7 @@
 }
 
 .listTitle {
-  color: #e6edf3;
+  color: var(--knox-text);
   font-size: 15px;
   font-weight: 500;
   line-height: 1.35;
@@ -1036,7 +1036,7 @@
 }
 
 .listMeta {
-  color: #8c8c8c;
+  color: var(--knox-text-muted);
   font-size: 13px;
   margin-top: 4px;
 }
@@ -1057,7 +1057,7 @@
 }
 
 .listMoreBtn {
-  color: rgba(255, 255, 255, 0.65) !important;
+  color: var(--knox-text-secondary) !important;
 }
 
 .listMoreBtn:hover {
@@ -1066,16 +1066,16 @@
 
 /* ——— Table view ——— */
 .browseTableWrap {
-  border: 1px solid #2a3140;
+  border: 1px solid var(--knox-border-strong);
   border-radius: 6px;
   overflow: hidden;
   overflow-x: auto;
-  background: #12151c;
+  background: var(--knox-bg-tint);
 }
 
 .browseTableHead {
-  background: #1c2433;
-  border-bottom: 1px solid #2a3140;
+  background: var(--knox-bg-tint-strong);
+  border-bottom: 1px solid var(--knox-border-strong);
 }
 
 .browseTableHeadRow {
@@ -1088,7 +1088,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-right: 1px solid #2a3140;
+  border-right: 1px solid var(--knox-border-strong);
   min-width: 0;
 }
 
@@ -1099,10 +1099,10 @@
   gap: 6px;
   padding: 0 10px;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--knox-text-secondary);
   cursor: pointer;
   user-select: none;
-  border-right: 1px solid #2a3140;
+  border-right: 1px solid var(--knox-border-strong);
   transition: background 0.12s ease;
   min-width: 0;
 }
@@ -1113,16 +1113,16 @@
 }
 
 .browseTh:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--knox-bg-hover);
 }
 
 .browseSortIcon {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--knox-text-muted);
 }
 
 .browseTableBody {
-  background: #12151c;
+  background: var(--knox-bg-tint);
 }
 
 .browseTr {
@@ -1130,7 +1130,7 @@
   align-items: center;
   min-height: 48px;
   padding: 4px 0;
-  border-bottom: 1px solid #232a36;
+  border-bottom: 1px solid var(--knox-border);
   cursor: pointer;
   transition: background 0.12s ease;
 }
@@ -1140,22 +1140,22 @@
 }
 
 .browseTr[data-stripe] {
-  background: #161a22;
+  background: var(--knox-bg-tint-strong);
 }
 
 .browseTr:hover {
-  background: #242a35 !important;
+  background: var(--knox-bg-tint-strong) !important;
 }
 
 .browseTr[data-selected] {
-  background: #1e2430 !important;
+  background: var(--knox-bg-tint-strong) !important;
 }
 
 .browseTdGutter {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-right: 1px solid #232a36;
+  border-right: 1px solid var(--knox-border);
   min-width: 0;
   padding: 0 2px;
   box-sizing: border-box;
@@ -1164,11 +1164,11 @@
 .browseTd {
   padding: 0 10px;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--knox-text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  border-right: 1px solid #232a36;
+  border-right: 1px solid var(--knox-border);
   min-width: 0;
 }
 
@@ -1176,8 +1176,8 @@
   position: relative;
   padding: 0 10px;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.88);
-  border-right: 1px solid #232a36;
+  color: var(--knox-text-secondary);
+  border-right: 1px solid var(--knox-border);
   min-width: 0;
 }
 
@@ -1258,9 +1258,9 @@
 }
 
 .browseGutterSelect:hover {
-  border-color: #fff;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  border-color: var(--knox-border-soft);
+  background: var(--knox-bg-active);
+  color: var(--knox-text);
 }
 
 .browseGutterSelect[data-selected] {
@@ -1282,7 +1282,7 @@
   height: 30px;
   padding: 0 0 0 2px;
   margin: 0;
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--knox-border-soft);
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.35);
   color: #fff;
@@ -1311,7 +1311,7 @@
 }
 
 .browseRowMoreBtn {
-  color: rgba(255, 255, 255, 0.65) !important;
+  color: var(--knox-text-secondary) !important;
 }
 
 .browseRowMoreBtn:hover {
@@ -1322,8 +1322,8 @@
   display: flex;
   justify-content: flex-end;
   padding: 12px 14px;
-  border-top: 1px solid #2a3140;
-  background: #161a22;
+  border-top: 1px solid var(--knox-border-strong);
+  background: var(--knox-bg-tint-strong);
 }
 
 @media (max-width: 900px) {

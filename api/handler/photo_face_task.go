@@ -141,10 +141,16 @@ func (h *Handler) PhotoFaceProgress(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid library id"})
 		return
 	}
-	if !h.requirePhotoAggregateAccess(c, libraryID) {
+	folders, ok := h.photoAggregateReadFolders(c, libraryID)
+	if !ok {
 		return
 	}
-	total, processed, withFaces, pending, failed, err := h.PhotoFaceWorker.LibraryProgress(libraryID)
+	var total, processed, withFaces, pending, failed int64
+	if len(folders) == 0 {
+		total, processed, withFaces, pending, failed, err = h.PhotoFaceWorker.LibraryProgress(libraryID)
+	} else {
+		total, processed, withFaces, pending, failed, err = h.photoFaceProgressInFolders(c.Request.Context(), libraryID, folders)
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -158,6 +164,44 @@ func (h *Handler) PhotoFaceProgress(c *gin.Context) {
 		"failed":    failed,
 		"percent":   progressPercent(finished, total),
 	})
+}
+
+func (h *Handler) photoFaceProgressInFolders(ctx context.Context, libraryID int64, folders []string) (total, processed, withFaces, pending, failed int64, err error) {
+	rows, err := h.App.DB.QueryContext(ctx, `
+		SELECT COALESCE(m.file_path, ''), COALESCE(t.status, ''),
+		       CASE WHEN EXISTS (SELECT 1 FROM photo_face f WHERE f.media_id = m.id) THEN 1 ELSE 0 END
+		FROM media m
+		LEFT JOIN photo_face_task t ON t.media_id = m.id
+		WHERE m.library_id = ? AND m.file_type = 'image' AND m.status = 'active'
+	`, libraryID)
+	if err != nil {
+		return 0, 0, 0, 0, 0, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var filePath, status string
+		var hasFace int
+		if err = rows.Scan(&filePath, &status, &hasFace); err != nil {
+			return 0, 0, 0, 0, 0, err
+		}
+		if !folderAllowsMedia(folders, filePath) {
+			continue
+		}
+		total++
+		if hasFace > 0 {
+			withFaces++
+		}
+		switch status {
+		case "done":
+			processed++
+		case "pending", "running":
+			pending++
+		case "failed":
+			failed++
+		}
+	}
+	err = rows.Err()
+	return
 }
 
 func (h *Handler) BackfillPhotoFaces(c *gin.Context) {

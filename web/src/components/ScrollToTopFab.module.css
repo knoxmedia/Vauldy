@@ -11,10 +11,10 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(30, 30, 30, 0.92);
-  color: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--knox-border-soft);
+  background: var(--knox-bg-elevated);
+  color: var(--knox-text-secondary);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
   backdrop-filter: blur(8px);
 }
 
@@ -26,7 +26,7 @@
 }
 
 .fab:hover {
-  background: rgba(45, 45, 45, 0.96) !important;
-  color: #fff !important;
-  border-color: rgba(255, 255, 255, 0.22) !important;
+  background: var(--knox-bg-subtle) !important;
+  color: var(--knox-text) !important;
+  border-color: var(--knox-border-strong) !important;
 }

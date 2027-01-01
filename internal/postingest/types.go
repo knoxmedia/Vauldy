@@ -33,6 +33,10 @@ const (
 	StatusDone      Status = "done"
 	StatusFailed    Status = "failed"
 	StatusCancelled Status = "cancelled"
+	// StatusSkipped is set by dependency propagation / admin skip. It is
+	// terminal for claim purposes but must remain re-enqueueable via the
+	// explicit post-ingest path (manual 识别字幕 / retry).
+	StatusSkipped Status = "skipped"
 )
 
 type FailureKind int

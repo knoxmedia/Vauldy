@@ -24,7 +24,8 @@ func (h *Handler) ListLibraryAlbums(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid library id"})
 		return
 	}
-	if !h.requireSpecializedAggregateAccess(c, libID) {
+	folders, ok := h.specializedAggregateReadFolders(c, libID)
+	if !ok {
 		return
 	}
 	items, err := h.queryLibraryAlbumsContext(ctx, libID, "", "")
@@ -32,7 +33,15 @@ func (h *Handler) ListLibraryAlbums(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	items, err = h.scopeAlbumList(ctx, libID, folders, items)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 	unlinked, err := h.unlinkedMusicCount(ctx, libID)
+	if err == nil && len(folders) > 0 {
+		unlinked, err = h.countUnlinkedInFolders(ctx, libID, "audio", folders)
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -105,7 +114,8 @@ func (h *Handler) ListLibraryArtists(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid library id"})
 		return
 	}
-	if !h.requireSpecializedAggregateAccess(c, libID) {
+	folders, ok := h.specializedAggregateReadFolders(c, libID)
+	if !ok {
 		return
 	}
 	rows, err := h.App.DB.QueryContext(ctx, `
@@ -138,7 +148,18 @@ func (h *Handler) ListLibraryArtists(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if len(folders) > 0 {
+		tracks, trackErr := h.visibleMusicTracks(ctx, libID, folders)
+		if trackErr != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": trackErr.Error()})
+			return
+		}
+		items = filterArtistItems(items, tracks)
+	}
 	unlinked, err := h.unlinkedMusicCount(ctx, libID)
+	if err == nil && len(folders) > 0 {
+		unlinked, err = h.countUnlinkedInFolders(ctx, libID, "audio", folders)
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -155,7 +176,8 @@ func (h *Handler) ListLibraryGenres(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid library id"})
 		return
 	}
-	if !h.requireSpecializedAggregateAccess(c, libID) {
+	folders, ok := h.specializedAggregateReadFolders(c, libID)
+	if !ok {
 		return
 	}
 	rows, err := h.App.DB.QueryContext(ctx, `
@@ -190,7 +212,18 @@ func (h *Handler) ListLibraryGenres(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if len(folders) > 0 {
+		tracks, trackErr := h.visibleMusicTracks(ctx, libID, folders)
+		if trackErr != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": trackErr.Error()})
+			return
+		}
+		items = scopedGenreItems(tracks)
+	}
 	unlinked, err := h.unlinkedMusicCount(ctx, libID)
+	if err == nil && len(folders) > 0 {
+		unlinked, err = h.countUnlinkedInFolders(ctx, libID, "audio", folders)
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -207,7 +240,8 @@ func (h *Handler) ListLibraryTracks(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid library id"})
 		return
 	}
-	if !h.requireSpecializedAggregateAccess(c, libID) {
+	folders, ok := h.specializedAggregateReadFolders(c, libID)
+	if !ok {
 		return
 	}
 	items, err := h.queryLibraryTracksContext(ctx, libID, 0, 0, "")
@@ -215,7 +249,11 @@ func (h *Handler) ListLibraryTracks(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	items = filterMediaPathItems(items, folders)
 	unlinked, err := h.unlinkedMusicCount(ctx, libID)
+	if err == nil && len(folders) > 0 {
+		unlinked, err = h.countUnlinkedInFolders(ctx, libID, "audio", folders)
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -309,12 +347,18 @@ func (h *Handler) GetAlbum(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	if !h.requireSpecializedAggregateAccess(c, libID) {
+	folders, ok := h.specializedAggregateReadFolders(c, libID)
+	if !ok {
 		return
 	}
 	tracks, err := h.queryLibraryTracksContext(ctx, libID, albumID, 0, "")
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	tracks = filterMediaPathItems(tracks, folders)
+	if len(folders) > 0 && len(tracks) == 0 {
+		c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
 		return
 	}
 	var totalDur int64
@@ -360,8 +404,21 @@ func (h *Handler) GetAlbumPlayTarget(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	if !h.requireSpecializedAggregateAccess(c, libID) {
+	folders, ok := h.specializedAggregateReadFolders(c, libID)
+	if !ok {
 		return
+	}
+	if len(folders) > 0 {
+		visibleID, found, visibleErr := h.firstVisibleAlbumTrack(ctx, albumID, folders)
+		if visibleErr != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": visibleErr.Error()})
+			return
+		}
+		if !found {
+			c.JSON(http.StatusNotFound, gin.H{"error": "no tracks"})
+			return
+		}
+		mediaID = visibleID
 	}
 	var position int64
 	_ = h.App.DB.QueryRowContext(ctx, `
@@ -391,8 +448,20 @@ func (h *Handler) ServeAlbumArtwork(c *gin.Context) {
 		c.Status(http.StatusNotFound)
 		return
 	}
-	if !h.requireSpecializedAggregateAccess(c, libID) {
+	folders, ok := h.specializedAggregateReadFolders(c, libID)
+	if !ok {
 		return
+	}
+	if len(folders) > 0 {
+		visible, visibleErr := h.albumVisibleToFolders(ctx, albumID, folders)
+		if visibleErr != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": visibleErr.Error()})
+			return
+		}
+		if !visible {
+			c.Status(http.StatusNotFound)
+			return
+		}
 	}
 	stored := strings.TrimSpace(artworkPath.String)
 	if strings.HasPrefix(stored, "http://") || strings.HasPrefix(stored, "https://") {
@@ -421,12 +490,18 @@ func (h *Handler) ListArtistAlbums(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
 		return
 	}
-	if !h.requireSpecializedAggregateAccess(c, libID) {
+	folders, ok := h.specializedAggregateReadFolders(c, libID)
+	if !ok {
 		return
 	}
 	var artistName sql.NullString
 	_ = h.App.DB.QueryRowContext(ctx, `SELECT name FROM music_artist WHERE id = ?`, artistID).Scan(&artistName)
 	items, err := h.queryLibraryAlbumsContext(ctx, libID, artistName.String, "")
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	items, err = h.scopeAlbumList(ctx, libID, folders, items)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -448,10 +523,16 @@ func (h *Handler) ListGenreAlbums(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "genre required"})
 		return
 	}
-	if !h.requireSpecializedAggregateAccess(c, libID) {
+	folders, ok := h.specializedAggregateReadFolders(c, libID)
+	if !ok {
 		return
 	}
 	items, err := h.queryLibraryAlbumsContext(ctx, libID, "", genre)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	items, err = h.scopeAlbumList(ctx, libID, folders, items)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -603,17 +684,31 @@ func (h *Handler) GetArtist(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	if !h.requireSpecializedAggregateAccess(c, libID) {
+	folders, ok := h.specializedAggregateReadFolders(c, libID)
+	if !ok {
 		return
 	}
 	var albumCount, trackCount int64
-	_ = h.App.DB.QueryRowContext(ctx, `SELECT COUNT(DISTINCT a.id) FROM music_album a WHERE a.album_artist_id = ? AND EXISTS (SELECT 1 FROM music_track mt JOIN media m ON m.id=mt.media_id WHERE mt.album_id=a.id AND m.publication_state IN ('published','degraded'))`, artistID).Scan(&albumCount)
-	_ = h.App.DB.QueryRowContext(ctx, `
+	if len(folders) == 0 {
+		_ = h.App.DB.QueryRowContext(ctx, `SELECT COUNT(DISTINCT a.id) FROM music_album a WHERE a.album_artist_id = ? AND EXISTS (SELECT 1 FROM music_track mt JOIN media m ON m.id=mt.media_id WHERE mt.album_id=a.id AND m.publication_state IN ('published','degraded'))`, artistID).Scan(&albumCount)
+		_ = h.App.DB.QueryRowContext(ctx, `
 		SELECT COUNT(1) FROM music_track mt
 		JOIN music_album a ON a.id = mt.album_id
 		JOIN media m ON m.id = mt.media_id
 		WHERE a.album_artist_id = ? AND m.publication_state IN ('published','degraded')
 	`, artistID).Scan(&trackCount)
+	} else {
+		tracks, trackErr := h.visibleMusicTracks(ctx, libID, folders)
+		if trackErr != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": trackErr.Error()})
+			return
+		}
+		albumCount, trackCount = artistScopeCounts(tracks, artistID)
+		if trackCount == 0 {
+			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
+			return
+		}
+	}
 	c.JSON(http.StatusOK, gin.H{
 		"id":           artistID,
 		"library_id":   libID,

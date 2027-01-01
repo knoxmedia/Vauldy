@@ -280,7 +280,7 @@ export default function AIProviderPage() {
           </div>
 
           {editing && (
-            <Space size="large" style={{ paddingTop: 8, borderTop: "1px solid #303030" }}>
+            <Space size="large" style={{ paddingTop: 8, borderTop: "1px solid var(--knox-border-strong)" }}>
               <Statistic title={t("pages.ai_provider.stat_request_count")} value={editing.request_count} />
               <Statistic title={t("pages.ai_provider.stat_token_count")} value={editing.token_count} />
               <Statistic

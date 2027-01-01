@@ -399,7 +399,7 @@ func NewRegistry() *Registry {
 				)),
 				Filters:      commonTaskFilters(),
 				Capabilities: sortedStrings([]string{"ai", "audio", "lyrics"}),
-				Available:    false,
+				Available:    true,
 			},
 			{
 				Type:   "audio_analysis",

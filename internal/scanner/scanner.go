@@ -231,7 +231,8 @@ func (s *Scanner) ScanLibraryFoldersWithContextAndCallbacks(ctx context.Context,
 			}
 			var existingMediaID int64
 			var existingMtime sql.NullInt64
-			if e := s.DB.QueryRow(`SELECT id, file_mtime FROM media WHERE library_id = ? AND lower(file_path) = lower(?) LIMIT 1`, libraryID, normPath).Scan(&existingMediaID, &existingMtime); e == nil && existingMediaID > 0 {
+			var existingTitle string
+			if e := s.DB.QueryRow(`SELECT id, file_mtime, COALESCE(title,'') FROM media WHERE library_id = ? AND lower(file_path) = lower(?) LIMIT 1`, libraryID, normPath).Scan(&existingMediaID, &existingMtime, &existingTitle); e == nil && existingMediaID > 0 {
 				if existingMtime.Valid && existingMtime.Int64 == curMtime {
 					_ = s.upsertNode(libraryID, parentPath, nodePath, nodeName, "file", &existingMediaID)
 					if tvLibrary && ft == "video" {
@@ -256,6 +257,11 @@ func (s *Scanner) ScanLibraryFoldersWithContextAndCallbacks(ctx context.Context,
 			title := scraper.NormalizeTitle(rawTitle)
 			if title == "" {
 				title = rawTitle
+			}
+			// Content-addressed upload paths store {hex32}.ext; never replace a
+			// human title with that stem on rescan (file_mtime empty/changed).
+			if existingMediaID > 0 && preserveExistingMediaTitle(existingTitle, title) {
+				title = existingTitle
 			}
 			var tvInfo *tvparse.EpisodeInfo
 			if tvLibrary && ft == "video" {
@@ -1004,4 +1010,29 @@ func photoTimelineValue(metaJSON string, fallbackID int64) any {
 		return nil
 	}
 	return value
+}
+
+// preserveExistingMediaTitle keeps a human title when a rescan would replace it
+// with a content-addressed 32-hex stem (upload shard path {hex32}.ext).
+func preserveExistingMediaTitle(existing, candidate string) bool {
+	existing = strings.TrimSpace(existing)
+	candidate = strings.TrimSpace(candidate)
+	if existing == "" || candidate == "" || existing == candidate {
+		return false
+	}
+	return isContentAddressedHexStem(candidate)
+}
+
+func isContentAddressedHexStem(s string) bool {
+	if len(s) != 32 {
+		return false
+	}
+	for _, c := range s {
+		switch {
+		case c >= '0' && c <= '9', c >= 'a' && c <= 'f', c >= 'A' && c <= 'F':
+		default:
+			return false
+		}
+	}
+	return true
 }

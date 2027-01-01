@@ -60,7 +60,7 @@ export function confirmDeleteMedia(
               ))}
             </ul>
           ) : (
-            <p style={{ margin: "0 0 12px", color: "#8c8c8c" }}>{t("components.media_menu.no_paths")}</p>
+            <p style={{ margin: "0 0 12px", color: "var(--knox-text-muted)" }}>{t("components.media_menu.no_paths")}</p>
           )}
           <p style={{ marginBottom: 0 }}>{t("components.media_menu.confirm_continue")}</p>
         </div>

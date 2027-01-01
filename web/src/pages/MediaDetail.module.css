@@ -11,7 +11,7 @@
 }
 
 .backBtn {
-  color: rgba(255, 255, 255, 0.88) !important;
+  color: var(--knox-text-secondary) !important;
 }
 
 /* 减小左侧留白，使箭头与下方海报左缘视觉对齐 */
@@ -37,7 +37,7 @@
 
 .blockTitle {
   margin: 0 0 12px !important;
-  color: rgba(255, 255, 255, 0.92) !important;
+  color: var(--knox-text-secondary) !important;
   font-weight: 600 !important;
   letter-spacing: 0.02em;
 }
@@ -55,7 +55,7 @@
   margin: 0 !important;
   flex: 1;
   min-width: 0;
-  color: rgba(255, 255, 255, 0.92) !important;
+  color: var(--knox-text-secondary) !important;
   font-weight: 600 !important;
   letter-spacing: 0.02em;
 }
@@ -68,11 +68,11 @@
 }
 
 .shelfArrowBtn {
-  color: rgba(255, 255, 255, 0.72) !important;
+  color: var(--knox-text-secondary) !important;
 }
 
 .shelfArrowBtn:hover:not(:disabled) {
-  color: #ed6d00 !important;
+  color: var(--knox-accent) !important;
 }
 
 .shelfTrack {
@@ -126,24 +126,24 @@
 
 .posterPlayHit:hover,
 .posterPlayHit:focus-visible {
-  box-shadow: 0 0 0 2px #ed6d00;
+  box-shadow: 0 0 0 2px var(--knox-accent);
 }
 
 .posterPlayHit:focus-visible {
-  box-shadow: 0 0 0 2px #ed6d00, 0 0 0 5px rgba(237, 109, 0, 0.28);
+  box-shadow: 0 0 0 2px var(--knox-accent), 0 0 0 5px rgba(237, 109, 0, 0.28);
 }
 
 .poster {
   position: relative;
   aspect-ratio: 2 / 3;
   border-radius: 10px;
-  border: 1px solid #2c3348;
-  background: linear-gradient(160deg, #2a2a3a 0%, #1b1b28 100%);
+  border: 1px solid var(--knox-bg-tint-strong);
+  background: linear-gradient(160deg, var(--knox-bg-tint-strong) 0%, var(--knox-bg-tint) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 52px;
-  color: #7a8fb8;
+  color: var(--knox-text-muted);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
   overflow: hidden;
 }
@@ -173,7 +173,7 @@
   min-width: 48px;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: linear-gradient(165deg, #f58320 0%, #ed6d00 55%, #c45a00 100%);
+  background: linear-gradient(165deg, #f58320 0%, var(--knox-accent) 55%, #c45a00 100%);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
@@ -208,7 +208,7 @@
 
 .posterFallback span {
   font-size: 13px;
-  color: #9aa6bf;
+  color: var(--knox-text-muted);
 }
 
 .posterColumn {
@@ -225,16 +225,16 @@
   gap: 8px;
   margin-top: 10px;
   padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--knox-bg-hover);
   border-radius: 8px;
-  color: #e8ecf5;
+  color: var(--knox-text);
   font-size: 13px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--knox-border-soft);
 }
 
 .posterWatchedIcon {
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--knox-text-secondary);
 }
 
 .introMain {
@@ -246,13 +246,13 @@
 
 .title {
   margin: 0 !important;
-  color: #fff !important;
+  color: var(--knox-text) !important;
   line-height: 1.2 !important;
   font-weight: 600 !important;
 }
 
 .directorLine {
-  color: #9aa8c4;
+  color: var(--knox-text-muted);
   font-size: 13px;
   display: flex;
   align-items: center;
@@ -264,7 +264,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  color: #b4c0da;
+  color: var(--knox-text-secondary);
   font-size: 13px;
 }
 
@@ -282,9 +282,9 @@
 .genreTag {
   margin: 0 !important;
   border-radius: 6px !important;
-  background: rgba(255, 255, 255, 0.06) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  color: #d0d8ea !important;
+  background: var(--knox-bg-hover) !important;
+  border: 1px solid var(--knox-border-soft) !important;
+  color: var(--knox-text-secondary) !important;
 }
 
 .scoreRow {
@@ -296,23 +296,23 @@
 }
 
 .criticScore {
-  color: #e8ecf5;
+  color: var(--knox-text);
   font-size: 14px;
   font-weight: 500;
 }
 
 .criticScoreMuted {
-  color: #6b758c;
+  color: var(--knox-text-muted);
   font-size: 14px;
 }
 
 .rateLabel {
-  color: #8b96ad;
+  color: var(--knox-text-muted);
   font-size: 13px;
 }
 
 .starRate {
-  color: #ed6d00 !important;
+  color: var(--knox-accent) !important;
 }
 
 .actionBar {
@@ -324,8 +324,8 @@
 }
 
 .playBtn {
-  background: #ed6d00 !important;
-  border-color: #ed6d00 !important;
+  background: var(--knox-accent) !important;
+  border-color: var(--knox-accent) !important;
   color: #1a1a1a !important;
   font-weight: 600 !important;
 }
@@ -354,8 +354,8 @@
 .iconAction {
   border: none !important;
   box-shadow: none !important;
-  color: #e2e8f5 !important;
-  background: rgba(255, 255, 255, 0.06) !important;
+  color: var(--knox-text) !important;
+  background: var(--knox-bg-hover) !important;
 }
 
 /* 圆形图标按钮：比 ant large 默认略大，图标同步放大 */
@@ -381,8 +381,8 @@
 .iconAction:focus-visible {
   border: none !important;
   box-shadow: none !important;
-  color: #f0f4ff !important;
-  background: rgba(255, 255, 255, 0.1) !important;
+  color: var(--knox-text) !important;
+  background: var(--knox-bg-active) !important;
 }
 
 /* 收藏：五星线框/实心共用同一 em 方格，切换时不缩放跳动 */
@@ -400,42 +400,42 @@
 .iconActionFavorited {
   border: none !important;
   box-shadow: none !important;
-  background: rgba(255, 255, 255, 0.06) !important;
-  color: #ffffff !important;
+  background: var(--knox-bg-hover) !important;
+  color: var(--knox-text) !important;
 }
 
 .iconActionFavorited:hover,
 .iconActionFavorited:focus-visible {
   border: none !important;
   box-shadow: none !important;
-  background: rgba(255, 255, 255, 0.1) !important;
-  color: #ffffff !important;
+  background: var(--knox-bg-active) !important;
+  color: var(--knox-text) !important;
 }
 
 .iconActionFavorited:active {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #ffffff !important;
+  background: var(--knox-bg-hover) !important;
+  color: var(--knox-text) !important;
 }
 
 /* 观看切换：白图标；未观看=线框圆+勾，已观看=实心圆镂空勾 */
 .iconActionWatch {
   border: none !important;
   box-shadow: none !important;
-  background: rgba(255, 255, 255, 0.06) !important;
-  color: #ffffff !important;
+  background: var(--knox-bg-hover) !important;
+  color: var(--knox-text) !important;
 }
 
 .iconActionWatch:hover,
 .iconActionWatch:focus-visible {
   border: none !important;
   box-shadow: none !important;
-  background: rgba(255, 255, 255, 0.1) !important;
-  color: #ffffff !important;
+  background: var(--knox-bg-active) !important;
+  color: var(--knox-text) !important;
 }
 
 .iconActionWatch:active {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #ffffff !important;
+  background: var(--knox-bg-hover) !important;
+  color: var(--knox-text) !important;
 }
 
 /* 自定义 SVG 不在 .anticon 内，1em 会落到 16px；与未观看的线框图标统一加大 */
@@ -460,7 +460,7 @@
 }
 
 .overviewText {
-  color: #b8c0d4 !important;
+  color: var(--knox-text-secondary) !important;
   margin-bottom: 0 !important;
   white-space: pre-wrap;
   line-height: 1.65 !important;
@@ -470,13 +470,13 @@
 .expandLink {
   padding-left: 0 !important;
   height: auto !important;
-  color: #ed6d00 !important;
+  color: var(--knox-accent) !important;
 }
 
 .streamPickers {
   margin-top: 14px;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--knox-border-soft);
   display: grid;
   /* 第二列占满剩余宽度，保证各行数值区左边缘在同一条竖线上 */
   grid-template-columns: max-content minmax(0, 1fr);
@@ -486,7 +486,7 @@
 }
 
 .streamKey {
-  color: #7d8aa3;
+  color: var(--knox-text-muted);
   font-size: 13px;
   display: inline-flex;
   align-items: center;
@@ -505,7 +505,7 @@
 }
 
 .streamVal {
-  color: #e8ecf5;
+  color: var(--knox-text);
   font-size: 13px;
   line-height: 1.4;
   text-align: left;
@@ -527,7 +527,7 @@
   border: none !important;
   box-shadow: none !important;
   background: transparent !important;
-  color: #e8ecf5 !important;
+  color: var(--knox-text) !important;
   padding: 0 !important;
   padding-inline: 0 !important;
   padding-block: 0 !important;
@@ -607,7 +607,7 @@
   height: auto !important;
   display: flex !important;
   align-items: center !important;
-  color: #a8b4cc !important;
+  color: var(--knox-text-secondary) !important;
 }
 
 .streamSelect :global(.ant-select-suffix) {
@@ -616,14 +616,14 @@
 
 /* —— 播放统计 —— */
 .statsPanel {
-  border: 1px solid #252a38;
+  border: 1px solid var(--knox-bg-tint-strong);
   border-radius: 12px;
-  background: #0d1018;
+  background: var(--knox-bg-tint);
   padding: 18px 18px 16px;
 }
 
 .specLabel {
-  color: #8390ad;
+  color: var(--knox-text-muted);
   font-size: 12px;
   margin-bottom: 6px;
 }
@@ -673,14 +673,14 @@
 }
 
 .castCardLink:hover .castName {
-  color: #ed6d00;
+  color: var(--knox-accent);
 }
 
 .castAvatarImage {
   width: 88px;
   height: 88px;
   margin: 0 auto;
-  border: 2px solid #2f3a52;
+  border: 2px solid var(--knox-bg-tint-strong);
   border-radius: 50%;
   object-fit: cover;
   display: block;
@@ -691,19 +691,19 @@
   height: 88px;
   margin: 0 auto;
   border-radius: 50%;
-  border: 1px dashed #3a455c;
-  background: rgba(22, 28, 42, 0.85);
+  border: 1px dashed var(--knox-bg-tint-strong);
+  background: var(--knox-bg-tint);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 28px;
   font-weight: 700;
-  color: #5a6785;
+  color: var(--knox-text-muted);
 }
 
 .castName {
   margin-top: 10px;
-  color: #e8ecf5;
+  color: var(--knox-text);
   font-size: 13px;
   white-space: nowrap;
   overflow: hidden;
@@ -711,7 +711,7 @@
 }
 
 .castRole {
-  color: #7d8aa3;
+  color: var(--knox-text-muted);
   font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
@@ -749,9 +749,9 @@
   position: relative;
   aspect-ratio: 2 / 3;
   border-radius: 8px;
-  border: 1px solid #2c3348;
+  border: 1px solid var(--knox-bg-tint-strong);
   overflow: hidden;
-  background: linear-gradient(160deg, #2a3142 0%, #171b26 100%);
+  background: linear-gradient(160deg, var(--knox-bg-tint-strong) 0%, var(--knox-bg-tint) 100%);
 }
 
 .relatedPosterWrap::after {
@@ -769,7 +769,7 @@
 /* 仅悬停海报区域时黄框；已选中时始终黄框（取消全选后鼠标离开海报即消失） */
 .relatedPosterWrap:hover::after,
 .relatedCardSelected .relatedPosterWrap::after {
-  border-color: #ed6d00;
+  border-color: var(--knox-accent);
 }
 
 .relatedPosterImg {
@@ -791,7 +791,7 @@
   justify-content: center;
   font-size: 28px;
   font-weight: 700;
-  color: #4a5568;
+  color: var(--knox-text-muted);
 }
 
 .relatedPosterOverlay {
@@ -913,8 +913,8 @@
 }
 
 .relatedOverlayPlay:hover {
-  background: #ed6d00;
-  border-color: #ed6d00;
+  background: var(--knox-accent);
+  border-color: var(--knox-accent);
   color: #141414;
   transform: scale(1.04);
 }
@@ -931,8 +931,8 @@
   flex-wrap: wrap;
   gap: 10px 16px;
   padding: 8px 16px;
-  background: rgba(10, 10, 14, 0.96);
-  border: 1px solid #ed6d00;
+  background: var(--knox-bg-elevated);
+  border: 1px solid var(--knox-accent);
   border-radius: 8px;
   box-shadow: 0 10px 36px rgba(0, 0, 0, 0.55);
   transition: opacity 0.12s ease;
@@ -947,13 +947,13 @@
 
 .relatedBulkOrangeMark {
   font-size: 16px;
-  color: #ed6d00 !important;
+  color: var(--knox-accent) !important;
 }
 
 .relatedBulkOrangeText {
   font-size: 13px;
   font-weight: 500;
-  color: #ed6d00;
+  color: var(--knox-accent);
   white-space: nowrap;
 }
 
@@ -979,9 +979,9 @@
   height: 32px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--knox-border-soft);
+  background: var(--knox-bg-hover);
+  color: var(--knox-text-secondary);
   font-size: 15px;
   display: inline-flex;
   align-items: center;
@@ -994,9 +994,9 @@
 }
 
 .relatedBulkIconBtn:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.35);
-  color: #fff;
+  background: var(--knox-bg-active);
+  border-color: var(--knox-border-soft);
+  color: var(--knox-text);
 }
 
 .relatedBulkCancel {
@@ -1008,7 +1008,7 @@
   padding: 4px 2px 4px 8px;
   border: none;
   background: transparent;
-  color: #f0f4ff;
+  color: var(--knox-text);
   font-size: 13px;
   cursor: pointer;
   border-radius: 6px;
@@ -1016,8 +1016,8 @@
 }
 
 .relatedBulkCancel:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  background: var(--knox-bg-hover);
+  color: var(--knox-text);
 }
 
 .relatedBulkPopoverList {
@@ -1026,19 +1026,19 @@
   max-height: 220px;
   overflow-y: auto;
   font-size: 12px;
-  color: #e8ecf5;
+  color: var(--knox-text);
   line-height: 1.5;
 }
 
 .relatedBulkPopoverEmpty {
   font-size: 12px;
-  color: #8b96ad;
+  color: var(--knox-text-muted);
 }
 
 .relatedTitle {
   margin-top: 8px;
   font-size: 12px;
-  color: #e2e6f0;
+  color: var(--knox-text);
   line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
@@ -1049,23 +1049,23 @@
 .relatedYear {
   margin-top: 2px;
   font-size: 11px;
-  color: #7d8aa3;
+  color: var(--knox-text-muted);
 }
 
 .empty {
-  color: #6b7288;
+  color: var(--knox-text-muted);
   font-size: 14px;
 }
 
 /* —— 非电影库：经典详情版式 —— */
 .hero {
   position: relative;
-  border: 1px solid #1f2430;
+  border: 1px solid var(--knox-bg-tint);
   border-radius: 14px;
   overflow: hidden;
   margin-bottom: 16px;
   background: radial-gradient(circle at 15% 20%, rgba(0, 176, 255, 0.2), transparent 55%),
-    linear-gradient(140deg, #121824 0%, #0e1320 55%, #141126 100%);
+    linear-gradient(140deg, var(--knox-bg-tint) 0%, var(--knox-bg-tint) 55%, var(--knox-bg-tint) 100%);
 }
 
 .heroBanner {
@@ -1076,6 +1076,7 @@
   object-fit: cover;
 }
 
+/* Dark scrim keeps white hero copy readable over backdrop art (dark theme). */
 .heroBackdrop {
   position: absolute;
   inset: 0;
@@ -1083,6 +1084,19 @@
     linear-gradient(to right, rgba(8, 12, 19, 0.85) 0%, rgba(8, 12, 19, 0.55) 45%, rgba(8, 12, 19, 0.82) 100%),
     linear-gradient(to bottom, rgba(8, 12, 19, 0.2), rgba(8, 12, 19, 0.88));
   pointer-events: none;
+}
+
+/* Hero copy defaults: light on the dark scrim. Light theme flips to page tokens. */
+.hero .title {
+  color: #fff !important;
+}
+
+.hero .subtitle {
+  color: rgba(255, 255, 255, 0.75) !important;
+}
+
+.hero .backBtn {
+  color: rgba(255, 255, 255, 0.75) !important;
 }
 
 .heroBody {
@@ -1119,7 +1133,7 @@
 }
 
 .subtitle {
-  color: #a3b6d9 !important;
+  color: var(--knox-text-secondary) !important;
 }
 
 .logoLayer {
@@ -1138,7 +1152,7 @@
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.32);
   background: rgba(6, 18, 34, 0.45);
-  color: #d7e6ff;
+  color: var(--knox-text-secondary);
   font-weight: 700;
 }
 
@@ -1146,7 +1160,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-  color: #b8c7e4;
+  color: var(--knox-text-secondary);
   font-size: 13px;
 }
 
@@ -1162,10 +1176,77 @@
   flex-wrap: wrap;
 }
 
+/* —— 浅色主题：hero 与页面整体一致（浅底 + 主题文字），遮罩改为浅纱 —— */
+:global([data-theme="light"]) .hero {
+  border-color: var(--knox-border);
+  background: radial-gradient(circle at 15% 20%, rgba(1, 119, 182, 0.1), transparent 55%),
+    linear-gradient(140deg, var(--knox-bg-tint) 0%, var(--knox-bg-elevated) 55%, var(--knox-bg-tint) 100%);
+}
+
+:global([data-theme="light"]) .heroBackdrop {
+  background:
+    linear-gradient(to right, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.5) 45%, rgba(255, 255, 255, 0.9) 100%),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.92));
+}
+
+:global([data-theme="light"]) .hero .title {
+  color: var(--knox-text) !important;
+}
+
+:global([data-theme="light"]) .hero .subtitle {
+  color: var(--knox-text-secondary) !important;
+}
+
+:global([data-theme="light"]) .hero .backBtn {
+  color: var(--knox-text-secondary) !important;
+}
+
+:global([data-theme="light"]) .hero .backBtn:hover {
+  color: var(--knox-text) !important;
+}
+
+:global([data-theme="light"]) .logoText {
+  border-color: var(--knox-border-strong);
+  background: var(--knox-bg-elevated);
+  color: var(--knox-text-secondary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+:global([data-theme="light"]) .logoLayer {
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.18));
+}
+
+:global([data-theme="light"]) .poster {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+}
+
+:global([data-theme="light"]) .infoChips {
+  color: var(--knox-text-secondary);
+}
+
+/* Secondary icon buttons on the hero: theme surface so icons stay legible. */
+:global([data-theme="light"]) .actions :global(.ant-btn:not(.ant-btn-primary)) {
+  background: var(--knox-bg-elevated);
+  border-color: var(--knox-border-strong);
+  color: var(--knox-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+:global([data-theme="light"]) .actions :global(.ant-btn:not(.ant-btn-primary):hover) {
+  background: var(--knox-bg-hover);
+  border-color: var(--knox-accent-link);
+  color: var(--knox-text);
+}
+
+:global([data-theme="light"]) .actions :global(.ant-btn:not(.ant-btn-primary):focus-visible) {
+  border-color: var(--knox-accent-link);
+  color: var(--knox-text);
+}
+
 .overviewPanel {
-  border: 1px solid #222;
+  border: 1px solid var(--knox-border);
   border-radius: 10px;
-  background: #0d0d15;
+  background: var(--knox-bg-tint);
   padding: 14px;
   margin-bottom: 16px;
 }
@@ -1178,9 +1259,9 @@
 }
 
 .panel {
-  border: 1px solid #222;
+  border: 1px solid var(--knox-border);
   border-radius: 10px;
-  background: #0d0d15;
+  background: var(--knox-bg-tint);
   padding: 14px;
 }
 
@@ -1192,13 +1273,13 @@
 
 .specItem {
   padding: 10px;
-  border: 1px solid #1e2432;
+  border: 1px solid var(--knox-bg-tint);
   border-radius: 8px;
-  background: #111726;
+  background: var(--knox-bg-tint);
 }
 
 .specValue {
-  color: #f4f7ff;
+  color: var(--knox-text);
   font-size: 13px;
   line-height: 1.4;
 }
@@ -1210,7 +1291,7 @@
 .castAvatarClassic {
   width: 100%;
   aspect-ratio: 1 / 1;
-  border: 1px solid #2a3348;
+  border: 1px solid var(--knox-bg-tint-strong);
   border-radius: 8px;
   object-fit: cover;
 }
@@ -1219,20 +1300,20 @@
   width: 100%;
   aspect-ratio: 1 / 1;
   border-radius: 8px;
-  border: 1px dashed #2a3348;
-  background: rgba(18, 22, 32, 0.5);
+  border: 1px dashed var(--knox-bg-tint-strong);
+  background: var(--knox-bg-tint);
 }
 
 .relatedPoster {
   aspect-ratio: 2 / 3;
   border-radius: 8px;
-  border: 1px solid #2a2a35;
-  background: linear-gradient(160deg, #3a3a4a 0%, #1e1e28 100%);
+  border: 1px solid var(--knox-bg-tint-strong);
+  background: linear-gradient(160deg, var(--knox-bg-tint-strong) 0%, var(--knox-bg-tint) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 30px;
-  color: #4f4f66;
+  color: var(--knox-text-muted);
 }
 
 .panel .relatedCard {

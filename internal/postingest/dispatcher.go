@@ -383,6 +383,25 @@ func (d *Dispatcher) timeoutForTask(ctx context.Context, task Task, heartbeat *t
 	}
 }
 
+// errTaskStalled is the canonical stall cause. Both the heartbeat cycle and the
+// busy-renewal path report it, so a stalled task always carries the same reason
+// regardless of whether the database happened to be locked at that moment.
+var errTaskStalled = errors.New("task stalled: no progress reported")
+
+// leaseRenewError wraps a renewal failure with a message that is always
+// diagnostic: a driver error whose Error() string is empty (partially populated
+// driver values are possible) must not produce a bare "renew lease: ".
+func leaseRenewError(err error) error {
+	if err == nil {
+		return errors.New("renew lease: lease lost")
+	}
+	if strings.TrimSpace(err.Error()) == "" {
+		return fmt.Errorf("renew lease: %T: lease operation failed", err)
+	}
+	return fmt.Errorf("renew lease: %w", err)
+}
+
+// heartbeatTask renews the lease and reports whether the task may keep running.
 func (d *Dispatcher) heartbeatTask(ctx context.Context, task Task, state *workerState) bool {
 	// Task budget already gone: do not renew or attribute FailureRetryable to lease I/O.
 	// The run loop's taskCtx.Done() path owns timeout/cancel reporting.
@@ -422,8 +441,18 @@ func (d *Dispatcher) heartbeatTask(ctx context.Context, task Task, state *worker
 				log.Printf("postingest dispatcher task %d (%s media %d) lease renew blocked by SQLite lock contention past lease budget; executor still running, deferring failure", task.ID, task.Type, task.MediaID)
 				return true
 			}
+			// The database stayed locked *and* the executor went silent while the
+			// retry window was running: the stall is the reason to retry, the
+			// lease failure is only its consequence. The outer loop cannot
+			// observe this — it evaluated progress before this renewal and is
+			// blocked inside it — so attribute the stall here instead of blaming
+			// the busy database.
+			if store.IsSQLiteBusy(err) && state.progressStale(d.opts.ProgressIdleTimeout) {
+				state.stop(FailureRetryable, errTaskStalled)
+				return false
+			}
 		}
-		state.stop(FailureRetryable, fmt.Errorf("renew lease: %w", err))
+		state.stop(FailureRetryable, leaseRenewError(err))
 		return false
 	}
 	if !ok {
@@ -474,6 +503,11 @@ func (d *Dispatcher) renewLeaseWithBusyRetry(task Task) (bool, error) {
 	return renewed, nil
 }
 
+// emptyClaimMaxBackoff caps the claim backoff reached while no task can be
+// admitted, so a saturated scheduler stops contending for the SQLite write
+// lock that terminal task writes need.
+const emptyClaimMaxBackoff = 50 * time.Millisecond
+
 func (d *Dispatcher) Start(ctx context.Context) error {
 	d.startMu.Lock()
 	if d.started {
@@ -487,8 +521,19 @@ func (d *Dispatcher) Start(ctx context.Context) error {
 	if _, err := d.q.RecoverExpired(ctx); err != nil {
 		return fmt.Errorf("recover expired post-ingest tasks: %w", err)
 	}
-	ticker := time.NewTicker(d.opts.PollInterval)
-	defer ticker.Stop()
+	// Poll with an adaptive backoff: an empty claim cycle means admission is
+	// blocked (budgets full, still running) or nothing is due. Polling at the
+	// base interval in that state burns BEGIN IMMEDIATE write transactions on
+	// the same lock the executors need to complete and fail tasks, which
+	// starves terminal writes under a short busy_timeout. The delay doubles per
+	// empty cycle up to a cap and resets as soon as a task is admitted.
+	poll := time.NewTimer(d.opts.PollInterval)
+	defer poll.Stop()
+	backoff := d.opts.PollInterval
+	maxBackoff := d.opts.PollInterval
+	if maxBackoff < emptyClaimMaxBackoff {
+		maxBackoff = emptyClaimMaxBackoff
+	}
 	recoverTicker := time.NewTicker(d.opts.RecoverInterval)
 	defer recoverTicker.Stop()
 	for {
@@ -497,6 +542,7 @@ func (d *Dispatcher) Start(ctx context.Context) error {
 			d.wg.Wait()
 			return nil
 		}
+		admitted := 0
 		for {
 			claim, err := d.svc.Claim(ctx, d.opts.OwnerID, taskTypeNames())
 			if err != nil {
@@ -513,8 +559,24 @@ func (d *Dispatcher) Start(ctx context.Context) error {
 				log.Printf("postingest dispatcher: scheduler returned unsupported claim payload %T", claim.Payload)
 				break
 			}
+			admitted++
 			d.launch(ctx, task)
 		}
+		if admitted > 0 {
+			backoff = d.opts.PollInterval
+		} else {
+			backoff *= 2
+			if backoff > maxBackoff {
+				backoff = maxBackoff
+			}
+		}
+		if !poll.Stop() {
+			select {
+			case <-poll.C:
+			default:
+			}
+		}
+		poll.Reset(backoff)
 		select {
 		case <-ctx.Done():
 			d.cancelAll(FailureShutdown, ctx.Err())
@@ -533,7 +595,7 @@ func (d *Dispatcher) Start(ctx context.Context) error {
 			} else if n > 0 {
 				log.Printf("postingest dispatcher recovered %d expired lease(s)", n)
 			}
-		case <-ticker.C:
+		case <-poll.C:
 		}
 	}
 }
@@ -632,17 +694,13 @@ func (d *Dispatcher) runTask(parent, lifecycleCtx context.Context, task Task, st
 			if stoppedKind, stoppedCause := state.reason(); stoppedCause != nil {
 				kind, cause = stoppedKind, stoppedCause
 			}
-			writeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			defer cancel()
-			if failErr := d.q.Fail(writeCtx, &task, kind, cause); failErr != nil {
+			if failErr := d.failTask(&task, kind, cause); failErr != nil {
 				log.Printf("postingest dispatcher preflight task %d: %v", task.ID, failErr)
 			}
 			return
 		}
 		if cancelled {
-			writeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			defer cancel()
-			if failErr := d.q.Fail(writeCtx, &task, FailureCancelled, errors.New("scan cancelled")); failErr != nil {
+			if failErr := d.failTask(&task, FailureCancelled, errors.New("scan cancelled")); failErr != nil {
 				log.Printf("postingest dispatcher preflight cancel task %d: %v", task.ID, failErr)
 			}
 			return
@@ -689,7 +747,7 @@ func (d *Dispatcher) runTask(parent, lifecycleCtx context.Context, task Task, st
 		case <-heartbeat.C:
 			if d.opts.ProgressIdleTimeout > 0 && state.progressStale(d.opts.ProgressIdleTimeout) {
 				log.Printf("postingest dispatcher task %d (%s media %d) stalled: no progress for %v; force-cancelling", task.ID, task.Type, task.MediaID, d.opts.ProgressIdleTimeout)
-				state.stop(FailureRetryable, errors.New("task stalled: no progress reported"))
+				state.stop(FailureRetryable, errTaskStalled)
 			}
 			d.heartbeatTask(taskCtx, task, state)
 		case <-taskCtx.Done():
@@ -708,14 +766,12 @@ func (d *Dispatcher) runTask(parent, lifecycleCtx context.Context, task Task, st
 		}
 	}
 finish:
-	writeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
 	if parent.Err() != nil {
 		cause := error(parent.Err())
 		if executorUnresponsive {
 			cause = execErr
 		}
-		if err := d.q.Fail(writeCtx, &task, FailureShutdown, cause); err != nil {
+		if err := d.failTask(&task, FailureShutdown, cause); err != nil {
 			log.Printf("postingest dispatcher shutdown task %d: %v", task.ID, err)
 		}
 		if executorUnresponsive {
@@ -728,7 +784,7 @@ finish:
 		if executorUnresponsive && kind != FailureCancelled {
 			kind, cause = FailureShutdown, execErr
 		}
-		if err := d.q.Fail(writeCtx, &task, kind, cause); err != nil {
+		if err := d.failTask(&task, kind, cause); err != nil {
 			log.Printf("postingest dispatcher fail task %d: %v", task.ID, err)
 		}
 		if executorUnresponsive {
@@ -738,7 +794,7 @@ finish:
 		return
 	}
 	if executorUnresponsive {
-		if err := d.q.Fail(writeCtx, &task, FailureShutdown, execErr); err != nil {
+		if err := d.failTask(&task, FailureShutdown, execErr); err != nil {
 			log.Printf("postingest dispatcher isolate task %d: %v", task.ID, err)
 		}
 		handedOff = true
@@ -752,7 +808,7 @@ finish:
 		if execResult.Completion == AlreadyCommittedAtomically {
 			return
 		}
-		if err := d.q.Complete(writeCtx, task); err != nil {
+		if err := d.completeTask(task); err != nil {
 			log.Printf("postingest dispatcher complete task %d: %v", task.ID, err)
 		}
 		return
@@ -761,7 +817,7 @@ finish:
 		return
 	}
 	kind := failureKind(execErr)
-	if err := d.q.Fail(writeCtx, &task, kind, execErr); err != nil {
+	if err := d.failTask(&task, kind, execErr); err != nil {
 		log.Printf("postingest dispatcher fail task %d: %v", task.ID, err)
 	}
 }
@@ -773,9 +829,7 @@ func (d *Dispatcher) failBeforeExecute(parent context.Context, task Task, state 
 	} else if cause == nil {
 		kind, cause = FailureRetryable, errors.New("task lifecycle canceled before execute")
 	}
-	writeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if err := d.q.Fail(writeCtx, &task, kind, cause); err != nil {
+	if err := d.failTask(&task, kind, cause); err != nil {
 		log.Printf("postingest dispatcher pre-execute task %d: %v", task.ID, err)
 	}
 }
@@ -815,12 +869,52 @@ func (d *Dispatcher) releaseReservation(task Task) {
 	if task.ExecutionID == "" {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	if err := releaseReservationDirect(ctx, d.q.db, task, "execution_end"); err != nil {
+	if err := releaseReservationDirectMetrics(ctx, d.q.db, d.q.metrics, task, "execution_end"); err != nil {
 		log.Printf("postingest dispatcher release reservation %s: %v", task.ExecutionID, err)
 	}
 }
+
+// terminalWriteBudget bounds how long a terminal task write (complete/fail) may
+// keep retrying SQLITE_BUSY. The budget stays inside the task lease so a
+// retrying dispatcher never writes a result for a lease another worker may have
+// taken over, and it is long enough to outlast a burst of competing writers.
+func (d *Dispatcher) terminalWriteBudget(task Task) time.Duration {
+	budget := 15 * time.Second
+	if remaining := time.Until(task.LeaseUntil); remaining > 0 && remaining/2 < budget {
+		budget = remaining / 2
+	}
+	if budget < 2*time.Second {
+		budget = 2 * time.Second
+	}
+	return budget
+}
+
+// terminalWrite retries a terminal task write under SQLITE_BUSY. A transient
+// busy error must never strand a finished task in 'running': the row would keep
+// its lease and its scheduler reservation until the lease expires, starving
+// every other claim.
+func (d *Dispatcher) terminalWrite(operation string, task Task, fn func(context.Context) error) error {
+	budget := d.terminalWriteBudget(task)
+	ctx, cancel := context.WithTimeout(context.Background(), budget)
+	defer cancel()
+	policy := store.RetryPolicy{Operation: operation, MaxElapsed: budget, BaseBackoff: 25 * time.Millisecond, MaxBackoff: 250 * time.Millisecond}
+	return store.WithBusyRetryPolicyContext(ctx, d.q.metrics, policy, fn)
+}
+
+func (d *Dispatcher) completeTask(task Task) error {
+	return d.terminalWrite("postingest_complete", task, func(ctx context.Context) error {
+		return d.q.Complete(ctx, task)
+	})
+}
+
+func (d *Dispatcher) failTask(task *Task, kind FailureKind, cause error) error {
+	return d.terminalWrite("postingest_fail", *task, func(ctx context.Context) error {
+		return d.q.Fail(ctx, task, kind, cause)
+	})
+}
+
 func (d *Dispatcher) cancelAll(kind FailureKind, cause error) {
 	d.mu.Lock()
 	states := make([]*workerState, 0, len(d.running))

@@ -1756,6 +1756,84 @@ func TestDispatcher_BusyRenewStopsStalledTask(t *testing.T) {
 	}
 }
 
+// TestLeaseRenewErrorAlwaysCarriesDiagnostics pins the message guard: a driver
+// error whose Error() string is empty must not be reported as a bare
+// "renew lease: " with no cause at all.
+func TestLeaseRenewErrorAlwaysCarriesDiagnostics(t *testing.T) {
+	if got := leaseRenewError(sqliteBusyError(t)).Error(); got == "renew lease: " || !strings.HasPrefix(got, "renew lease: ") {
+		t.Fatalf("busy error wrapped as %q", got)
+	}
+	// A driver error with no message falls back to its type name.
+	empty := leaseRenewError(&sqlite.Error{})
+	if strings.TrimSpace(strings.TrimPrefix(empty.Error(), "renew lease:")) == "" {
+		t.Fatalf("empty driver error wrapped as %q, want a type fallback", empty.Error())
+	}
+	if got := leaseRenewError(nil).Error(); got == "renew lease: " {
+		t.Fatalf("nil error wrapped as %q", got)
+	}
+}
+
+// TestDispatcher_SlowBusyRenewReportsStallNotLease covers the race the full
+// suite exposed under load: a renewal that is still retrying when the executor
+// goes silent. The outer heartbeat cycle evaluates progress *before* the renew
+// (healthy), but the renew then blocks for tens of milliseconds, so by the time
+// the busy deferral is decided the executor is stale. The task must be reported
+// as stalled — the busy database is a consequence, not the reason to retry.
+func TestDispatcher_SlowBusyRenewReportsStallNotLease(t *testing.T) {
+	db, _ := openQueueTestDB(t)
+	q := NewQueue(db, "slow-busy-owner", nil)
+	id := insertDispatcherTask(t, q, TaskPreview, nil, "slow-busy")
+	started := make(chan struct{})
+	var startOnce sync.Once
+	exec := executorFunc(func(ctx context.Context, _ Task) error {
+		startOnce.Do(func() {
+			close(started)
+			progressctx.Report(ctx)
+		})
+		<-ctx.Done()
+		return ctx.Err()
+	})
+	// Each renewal attempt outlives the idle threshold, so the busy-deferral
+	// decision is made after the executor has stopped reporting progress.
+	q.renewLeaseAttempt = func(context.Context, Task) (bool, error) {
+		time.Sleep(80 * time.Millisecond)
+		return false, sqliteBusyError(t)
+	}
+	o := dispatcherOptions("slow-busy-owner")
+	o.HeartbeatInterval = 25 * time.Millisecond
+	o.RecoverInterval = 25 * time.Millisecond
+	o.ProgressIdleTimeout = 50 * time.Millisecond
+	d := schedulerDispatcher(t, q, scheduler.PolicyDefaults(), exec, o)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- d.Start(ctx) }()
+	t.Cleanup(func() {
+		cancel()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Errorf("dispatcher shutdown: %v", err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Error("dispatcher did not stop during cleanup")
+		}
+	})
+	<-started
+	waitUntil(t, 5*time.Second, func() bool {
+		var status Status
+		_ = db.QueryRow(`SELECT status FROM post_ingest_task WHERE id=?`, id).Scan(&status)
+		return status != StatusRunning
+	})
+	var last string
+	_ = db.QueryRow(`SELECT COALESCE(last_error,'') FROM post_ingest_task WHERE id=?`, id).Scan(&last)
+	if !strings.Contains(last, "stalled") {
+		t.Fatalf("stalled task last_error=%q want stalled cause", last)
+	}
+	if strings.Contains(last, "renew lease") {
+		t.Fatalf("stalled task last_error=%q blamed the busy lease instead of the stall", last)
+	}
+}
+
 func TestDispatcher_CancelScanOnlyLocalMatchingScan(t *testing.T) {
 	db, _ := openQueueTestDB(t)
 	_, scanOne, scanTwo := seedQueueTest(t, db)
@@ -2269,4 +2347,98 @@ func schedulerDispatcher(t *testing.T, q *Queue, p scheduler.Policy, exec Execut
 func snap(d *Dispatcher) scheduler.BudgetSnapshot {
 	s, _ := d.Snapshot(context.Background())
 	return s
+}
+
+// TestDispatcher_CompleteRetriesWhileWriterLockHeld verifies that a finished
+// task is not stranded in 'running' (with its lease and scheduler reservation
+// still held) when a competing writer briefly owns the SQLite write lock and
+// the connection uses a short busy_timeout. Without retries the completion is
+// lost until lease recovery, which starves every other claim.
+func TestDispatcher_CompleteRetriesWhileWriterLockHeld(t *testing.T) {
+	// The dispatcher's runtime connection uses a 1ms busy_timeout, mirroring the
+	// post-ingest stress tool: a competing writer then surfaces as SQLITE_BUSY
+	// immediately instead of blocking inside the driver for 30s.
+	dir := t.TempDir()
+	path := filepath.Join(dir, "postingest.db")
+	bootstrap, err := store.OpenSQLite(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := bootstrap.Close(); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(1)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(ON)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetMaxOpenConns(8)
+	t.Cleanup(func() { _ = db.Close() })
+	q := NewQueue(db, "complete-busy", nil)
+	id := insertDispatcherTask(t, q, TaskPoster, nil, "complete-busy")
+	started := make(chan struct{})
+	finish := make(chan struct{})
+	var startOnce sync.Once
+	exec := executorFunc(func(context.Context, Task) error {
+		startOnce.Do(func() { close(started) })
+		<-finish
+		return nil
+	})
+	o := dispatcherOptions("complete-busy")
+	d := schedulerDispatcher(t, q, scheduler.PolicyDefaults(), exec, o)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- d.Start(ctx) }()
+	t.Cleanup(func() {
+		cancel()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Errorf("dispatcher shutdown: %v", err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Error("dispatcher did not stop during cleanup")
+		}
+	})
+	<-started
+
+	locker, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(1)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(ON)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer locker.Close()
+	conn, err := locker.Conn(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if _, err := conn.ExecContext(context.Background(), `BEGIN IMMEDIATE`); err != nil {
+		t.Fatal(err)
+	}
+	// The executor finishes while the write lock is held by the competing
+	// writer. The hold outlasts the queue's short legacy busy-retry window so
+	// only the dispatcher's lease-bounded terminal write can save the result.
+	close(finish)
+	time.Sleep(1200 * time.Millisecond)
+	var status Status
+	if err := db.QueryRow(`SELECT status FROM post_ingest_task WHERE id=?`, id).Scan(&status); err != nil {
+		t.Fatal(err)
+	}
+	if status != StatusRunning {
+		t.Fatalf("task status=%s while the writer lock is held, want running", status)
+	}
+	if _, err := conn.ExecContext(context.Background(), `COMMIT`); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, 10*time.Second, func() bool {
+		var current Status
+		_ = db.QueryRow(`SELECT status FROM post_ingest_task WHERE id=?`, id).Scan(&current)
+		return current == StatusDone
+	})
+	var active int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM scheduler_reservation WHERE status='active'`).Scan(&active); err != nil {
+		t.Fatal(err)
+	}
+	if active != 0 {
+		t.Fatalf("active reservations after completion = %d, want 0", active)
+	}
 }

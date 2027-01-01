@@ -150,6 +150,8 @@ func prependPathEnv(env []string, dirs ...string) []string {
 func libreOfficeHeadlessArgs(extra ...string) []string {
 	args := []string{
 		"--headless", "--norestore", "--nologo", "--nodefault", "--nofirststartwizard",
+		// Avoid hanging on stale profile locks left by a killed soffice.
+		"--nolockcheck",
 	}
 	return append(args, extra...)
 }

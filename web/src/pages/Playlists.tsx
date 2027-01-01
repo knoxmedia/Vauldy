@@ -396,8 +396,8 @@ export default function PlaylistsPage() {
                       }}
                     />
                   ) : (
-                    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, #2a2a3a 0%, #1a1a24 100%)" }}>
-                      <FileAddOutlined style={{ fontSize: 40, color: "rgba(255,255,255,0.2)" }} />
+                    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, var(--knox-bg-tint-strong) 0%, var(--knox-bg-tint) 100%)" }}>
+                      <FileAddOutlined style={{ fontSize: 40, color: "var(--knox-text-muted)" }} />
                     </div>
                   )}
                   <div className={styles.playlistCountBadge}>{t("pages.playlists.item_count", { count: pl.item_count })}</div>

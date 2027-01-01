@@ -703,11 +703,25 @@ func releaseReservationIfNeeded(ctx context.Context, tx store.SQLExecutor, task 
 
 // releaseReservationDirect releases a scheduler reservation outside a
 // transaction using the database connection directly. Already-released
-// reservations are a successful no-op.
+// reservations are a successful no-op. Transient SQLITE_BUSY failures are
+// retried within a bounded budget: a reservation that survives because of a
+// momentarily locked database keeps consuming scheduler capacity until its
+// lease expires, stalling every other claim.
 func releaseReservationDirect(ctx context.Context, db *sql.DB, task Task, reason string) error {
+	return releaseReservationDirectMetrics(ctx, db, nil, task, reason)
+}
+
+func releaseReservationDirectMetrics(ctx context.Context, db *sql.DB, metrics *store.SQLiteMetrics, task Task, reason string) error {
 	if task.ExecutionID == "" {
 		return nil
 	}
+	policy := store.RetryPolicy{Operation: "postingest_release_reservation", MaxElapsed: 10 * time.Second, BaseBackoff: 25 * time.Millisecond, MaxBackoff: 250 * time.Millisecond}
+	return store.WithBusyRetryPolicyContext(ctx, metrics, policy, func(attempt context.Context) error {
+		return releaseReservationOnce(attempt, db, task, reason)
+	})
+}
+
+func releaseReservationOnce(ctx context.Context, db *sql.DB, task Task, reason string) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

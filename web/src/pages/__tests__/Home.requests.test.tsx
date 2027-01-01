@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Library, MediaItem } from "../../api/client";
@@ -164,3 +164,54 @@ describe("HomePage request effect", () => {
     await waitFor(() => expect(mocks.fetchLibraries).toHaveBeenCalledTimes(2));
     expect(firstSignal.aborted).toBe(true);
   });});
+
+
+describe("Continue watching artwork", () => {
+  async function renderHistory(artwork: Partial<MediaItem>) {
+    mocks.fetchLibraries.mockResolvedValue([library]);
+    mocks.fetchUserHistory.mockResolvedValue([{
+      media_id: 83, file_id: "old", title: "Older video", file_type: "video",
+      position: 40, duration: 100, ...artwork,
+    }]);
+    mocks.loadRecent.mockImplementation(() => new Promise<void>(() => undefined));
+    const view = render(<I18nProvider locale="en"><MemoryRouter><HomePage /></MemoryRouter></I18nProvider>);
+    await screen.findByText("Older video");
+    return () => view.container.querySelector("img");
+  }
+
+  it("uses history without recent data and falls back from backdrop to object poster to authenticated capture", async () => {
+    const image = await renderHistory({
+      backdrop_url: "/metadata/wide.jpg",
+      poster_url: "/uploads/posters/objects/sha256/ab/abc.jpg",
+    });
+    expect(image()).toHaveAttribute("src", "/metadata/wide.jpg");
+    fireEvent.error(image()!);
+    expect(image()).toHaveAttribute("src", "/uploads/posters/objects/sha256/ab/abc.jpg");
+    fireEvent.error(image()!);
+    expect(image()).toHaveAttribute("src", "/api/v1/media/83/poster.jpg?access_token=session-a");
+  });
+
+  it("deduplicates encrypted poster URLs and retries once before stopping", async () => {
+    const image = await renderHistory({ encrypted_asset: true, poster_url: "/api/v1/media/83/poster.jpg" });
+    vi.useFakeTimers();
+    expect(image()).toHaveAttribute("src", "/api/v1/media/83/poster.jpg?access_token=session-a");
+    fireEvent.error(image()!);
+    expect(image()).toBeNull();
+    act(() => vi.advanceTimersByTime(1500));
+    expect(image()).toHaveAttribute("src", "/api/v1/media/83/poster.jpg?access_token=session-a");
+    fireEvent.error(image()!);
+    act(() => vi.advanceTimersByTime(5000));
+    expect(image()).toBeNull();
+    expect(screen.getByText("No poster")).toBeInTheDocument();
+  });
+
+  it("uses the local poster endpoint even with no metadata", async () => {
+    const image = await renderHistory({});
+    expect(image()).toHaveAttribute("src", "/api/v1/media/83/poster.jpg?access_token=session-a");
+  });
+
+  it("keeps remote artwork free of local credentials", async () => {
+    const image = await renderHistory({ poster_url: "https://example.org/api/v1/poster.jpg" });
+    expect(image()).toHaveAttribute("src", "https://example.org/api/v1/poster.jpg");
+  });
+});

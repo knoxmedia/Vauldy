@@ -6,6 +6,8 @@ body,
 }
 
 :root {
+  color-scheme: dark;
+
   /* 全宽布局下左右留白，随视口变化 */
   --app-page-gutter: clamp(16px, 4vw, 48px);
 
@@ -23,6 +25,54 @@ body,
   --knox-accent-rgb: 237, 109, 0;
   --knox-accent-bg: rgba(237, 109, 0, 0.08);
   --knox-accent-bg-strong: rgba(237, 109, 0, 0.12);
+
+  /* 语义色板：深色为默认（与历史观感一致），浅色在 [data-theme="light"] 覆盖 */
+  --knox-bg: #000000;
+  --knox-bg-header: #0a0a0a;
+  --knox-bg-elevated: #141414;
+  --knox-bg-sunken: #0f1419;
+  --knox-bg-subtle: #1a1a1a;
+  --knox-bg-hover: rgba(255, 255, 255, 0.08);
+  --knox-bg-active: rgba(255, 255, 255, 0.12);
+  --knox-border: #1f1f1f;
+  --knox-border-strong: #2a2a2a;
+  --knox-border-soft: rgba(255, 255, 255, 0.12);
+  --knox-text: #e6edf3;
+  --knox-text-secondary: rgba(255, 255, 255, 0.65);
+  --knox-text-muted: rgba(255, 255, 255, 0.45);
+  --knox-accent-link: #00a4dc;
+  --knox-scrim: rgba(0, 0, 0, 0.45);
+  /* 蓝调深色面板（海报卡、信息块等） */
+  --knox-bg-tint: #12151c;
+  --knox-bg-tint-strong: #1a2229;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --knox-scrollbar-track: #f0f0f0;
+  --knox-scrollbar-thumb: #c4c4c4;
+  --knox-scrollbar-thumb-hover: #a8a8a8;
+  --knox-scrollbar-thumb-active: #8c8c8c;
+  --knox-scrollbar-arrow: #999999;
+
+  --knox-bg: #f5f6f8;
+  --knox-bg-header: #ffffff;
+  --knox-bg-elevated: #ffffff;
+  --knox-bg-sunken: #eceff3;
+  --knox-bg-subtle: #f0f1f3;
+  --knox-bg-hover: rgba(0, 0, 0, 0.06);
+  --knox-bg-active: rgba(0, 0, 0, 0.1);
+  --knox-border: #e5e7eb;
+  --knox-border-strong: #d0d4da;
+  --knox-border-soft: rgba(0, 0, 0, 0.12);
+  --knox-text: #1f2329;
+  --knox-text-secondary: rgba(0, 0, 0, 0.65);
+  --knox-text-muted: rgba(0, 0, 0, 0.45);
+  --knox-accent-link: #0177b6;
+  --knox-scrim: rgba(0, 0, 0, 0.35);
+  --knox-bg-tint: #eef3fa;
+  --knox-bg-tint-strong: #e0eaf7;
 }
 
 body {
@@ -34,8 +84,8 @@ body {
     Helvetica,
     Arial,
     sans-serif;
-  background: #0f1419;
-  color: #e6edf3;
+  background: var(--knox-bg-sunken);
+  color: var(--knox-text);
 }
 
 /* 全局自定义滚动条（列表、表格、侧栏等） */
@@ -102,7 +152,7 @@ body {
 }
 
 *::-webkit-scrollbar-button:hover {
-  background-color: #1c1c1c;
+  background-color: var(--knox-bg-subtle);
 }
 
 /* 刻意隐藏滚动条的区域 */
@@ -228,7 +278,7 @@ body.photo-lightbox-open .app-shell-content {
 }
 
 .app-shell-sider {
-  border-right: 1px solid #1f1f1f !important;
+  border-right: 1px solid var(--knox-border) !important;
   flex-shrink: 0;
   overflow: hidden;
 }
@@ -250,7 +300,7 @@ body.photo-lightbox-open .app-shell-content {
   justify-content: flex-start;
   gap: 8px;
   padding: 14px 10px 12px;
-  border-bottom: 1px solid #222;
+  border-bottom: 1px solid var(--knox-border);
   flex-shrink: 0;
 }
 
@@ -258,14 +308,14 @@ body.photo-lightbox-open .app-shell-content {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #fff;
+  color: var(--knox-text);
   font-weight: 600;
   font-size: 16px;
   text-decoration: none;
 }
 
 .app-sider-logo:hover {
-  color: #00a4dc;
+  color: var(--knox-accent-link);
 }
 
 .app-sider-collapsed-open-btn.ant-btn {
@@ -350,14 +400,14 @@ body.photo-lightbox-open .app-shell-content {
   width: 100%;
   height: 40px;
   margin: 0;
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--knox-text-secondary);
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .app-collapsed-nav-item:hover:not(.app-collapsed-nav-item-disabled) {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--knox-text);
+  background: var(--knox-bg-hover);
 }
 
 .app-collapsed-nav-item-selected {
@@ -401,8 +451,8 @@ body.photo-lightbox-open .app-shell-content {
 
 .app-collapsed-nav-popover .ant-popover-inner {
   padding: 6px;
-  background: #141414;
-  border: 1px solid #303030;
+  background: var(--knox-bg-elevated);
+  border: 1px solid var(--knox-border);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
 }
 
@@ -438,13 +488,13 @@ body.photo-lightbox-open .app-shell-content {
 .app-main-nav-search-icon.ant-btn {
   width: 100%;
   height: 36px;
-  border: 1px solid #2a2a2a;
+  border: 1px solid var(--knox-border-strong);
   border-radius: 8px;
 }
 
 .app-main-nav-search-icon.ant-btn:hover {
-  border-color: #3a3a3a !important;
-  background: #171717 !important;
+  border-color: var(--knox-border-strong) !important;
+  background: var(--knox-bg-subtle) !important;
 }
 
 .app-shell-header-bar {
@@ -485,7 +535,7 @@ body.photo-lightbox-open .app-shell-content {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #e6edf3;
+  color: var(--knox-text);
   font-weight: 700;
   font-size: 24px;
   line-height: 1;
@@ -497,7 +547,7 @@ body.photo-lightbox-open .app-shell-content {
 }
 
 .app-header-hidden-logo:hover {
-  color: #00a4dc;
+  color: var(--knox-accent-link);
 }
 
 .app-hidden-nav-open-btn.ant-btn {
@@ -506,7 +556,7 @@ body.photo-lightbox-open .app-shell-content {
 }
 
 .app-shell-header-title {
-  color: #e6edf3 !important;
+  color: var(--knox-text) !important;
   font-size: 16px;
   max-width: min(50vw, 360px);
 }
@@ -549,14 +599,14 @@ body.photo-lightbox-open .app-shell-content {
 }
 
 .app-header-search-clear {
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
   font-size: 14px;
   cursor: pointer;
   transition: color 0.15s ease;
 }
 
 .app-header-search-clear:hover {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--knox-text-secondary);
 }
 
 .app-shell-header-right {
@@ -587,7 +637,7 @@ body.photo-lightbox-open .app-shell-content {
 
 .app-user-dropdown-menu.ant-dropdown-menu .ant-dropdown-menu-item-divider {
   margin: 10px 12px !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: var(--knox-border) !important;
 }
 
 /* Knox 外挂字幕外观（变量由 Player 写在 .xgplayer 根 .knox-subtitle-tuned 上） */
@@ -611,18 +661,17 @@ body.photo-lightbox-open .app-shell-content {
   min-height: 0;
 }
 
-/* Modal.confirm：与主页内容区（Home.module.css .page）相同的纯黑底 */
+/* Modal.confirm：与主页内容区相同的表面色 */
 .ant-modal-root .ant-modal.ant-modal-confirm .ant-modal-content,
 .ant-modal-root .ant-modal.ant-modal-confirm .ant-modal-container,
 .ant-modal-root .ant-modal.ant-modal-confirm .ant-modal-body {
-  background: #000 !important;
+  background: var(--knox-bg-elevated) !important;
 }
 
 .ant-modal-root .ant-modal.ant-modal-confirm .ant-modal-confirm-title {
-  color: rgba(255, 255, 255, 0.95);
+  color: var(--knox-text);
 }
 
 .ant-modal-root .ant-modal.ant-modal-confirm .ant-modal-confirm-content {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--knox-text-secondary);
 }
-

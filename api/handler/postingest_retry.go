@@ -118,13 +118,16 @@ ON CONFLICT(media_id,generation,task_type) DO NOTHING`, mediaID, typ, publicatio
 		if !allowDone {
 			return explicitPostIngestAlreadyDone, nil
 		}
+	case postingest.StatusSkipped:
+		// Manual re-queue must reopen dependency-skipped rows; otherwise
+		// 识别字幕 on a linked skipped task always reports concurrent conflict.
 	}
 	if resetTx != nil {
 		if err = resetTx(ctx, tx); err != nil {
 			return "", err
 		}
 	}
-	allowed := "'failed','cancelled'"
+	allowed := "'failed','cancelled','skipped'"
 	if allowDone {
 		allowed += " ,'done'"
 	}
@@ -137,6 +140,22 @@ ON CONFLICT(media_id,generation,task_type) DO NOTHING`, mediaID, typ, publicatio
 		return "", err
 	}
 	if n != 1 {
+		// Another writer won the race (claim/reset/skip). Map the observed
+		// state to an idempotent result instead of failing the user action.
+		var cur postingest.Status
+		if qerr := tx.QueryRowContext(ctx, `SELECT status FROM post_ingest_task WHERE id=?`, id).Scan(&cur); qerr == nil {
+			switch cur {
+			case postingest.StatusWaiting:
+				_ = tx.Rollback()
+				return explicitPostIngestAlreadyQueued, nil
+			case postingest.StatusRunning:
+				_ = tx.Rollback()
+				return explicitPostIngestAlreadyRunning, nil
+			case postingest.StatusDone:
+				_ = tx.Rollback()
+				return explicitPostIngestAlreadyDone, nil
+			}
+		}
 		return "", fmt.Errorf("post-ingest task %d changed concurrently", id)
 	}
 	if err = postingest.SyncLinkedStepTx(ctx, tx, id); err != nil {

@@ -73,7 +73,7 @@ export default function AccessLogsPage() {
             ]}
           />
           <Space size={4}>
-            <span style={{ color: "#999" }}>{t("pages.access_logs.only_playback")}</span>
+            <span style={{ color: "var(--knox-text-muted)" }}>{t("pages.access_logs.only_playback")}</span>
             <Switch
               size="small"
               checked={playOnly}

@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -56,17 +57,8 @@ func (h *Handler) servePhotoVariant(c *gin.Context, variant string) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "not an image"})
 		return
 	}
-	paths := imagethumb.ResolvedPaths(h.App.DB, h.photoCacheDir(), id)
-	target := paths.Thumb
-	if variant == "medium" {
-		target = paths.Medium
-	}
-	if st, err := os.Stat(target); err != nil || st.IsDir() || st.Size() == 0 {
-		if enc, ok := storage.LookupEncPath(h.App.DB, id, map[bool]string{true: "photo_medium", false: "photo_thumb"}[variant == "medium"], map[bool]string{true: "medium.jpg", false: "thumb.jpg"}[variant == "medium"]); ok {
-			target = enc
-		}
-	}
-	if st, err := os.Stat(target); err != nil || st.IsDir() || st.Size() == 0 {
+	target := h.resolvePhotoVariantFile(id, variant)
+	if target == "" {
 		c.JSON(http.StatusNotFound, gin.H{"error": "photo variant not ready"})
 		return
 	}
@@ -99,18 +91,14 @@ func (h *Handler) PhotoPreviewInfo(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "not an image"})
 		return
 	}
-	base := "http://" + c.Request.Host
-	if c.Request.TLS != nil {
-		base = "https://" + c.Request.Host
-	}
+	base := h.absoluteBase(c)
 	token := strings.TrimSpace(c.Query("access_token"))
 	qs := ""
 	if token != "" {
 		qs = "?access_token=" + token
 	}
-	paths := imagethumb.ExpectedPaths(h.photoCacheDir(), id)
-	thumbReady := fileExists(paths.Thumb)
-	mediumReady := fileExists(paths.Medium)
+	thumbReady := h.resolvePhotoVariantFile(id, "thumb") != ""
+	mediumReady := h.resolvePhotoVariantFile(id, "medium") != ""
 	resp := gin.H{
 		"thumb_url":    base + "/api/v1/media/" + c.Param("id") + "/photo/thumb.jpg" + qs,
 		"medium_url":   base + "/api/v1/media/" + c.Param("id") + "/photo/medium.jpg" + qs,
@@ -139,7 +127,11 @@ func (h *Handler) ensurePhotoVariants(mediaID int64, srcPath string) error {
 	if h.App != nil && h.App.Config != nil {
 		ffmpegPath = strings.TrimSpace(h.App.Config.FFmpeg.FFmpegPath)
 	}
-	paths, err := imagethumb.Ensure(context.Background(), h.App.DB, h.KeyVault, h.DerivedStore, ffmpegPath, srcPath, h.photoCacheDir(), mediaID)
+	// Bounded: this now runs inline on the upload request path; a hung ffmpeg
+	// must not stall the upload response forever.
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	paths, err := imagethumb.Ensure(ctx, h.App.DB, h.KeyVault, h.DerivedStore, ffmpegPath, srcPath, h.photoCacheDir(), mediaID)
 	if err != nil {
 		return err
 	}
@@ -165,6 +157,68 @@ func (h *Handler) ensurePhotoVariants(mediaID int64, srcPath string) error {
 	}
 	h.scheduleLibraryPreviewRefreshForMedia(mediaID)
 	return nil
+}
+
+// photoMetaVariantPath returns photo.thumb_path / photo.medium_path from media
+// meta_json. Generation-scoped thumbnails live under preview/photos/generation-*/
+// rather than the legacy {id}/thumb.jpg layout.
+func (h *Handler) photoMetaVariantPath(mediaID int64, variant string) string {
+	if h == nil || h.App == nil || h.App.DB == nil || mediaID <= 0 {
+		return ""
+	}
+	key := "thumb_path"
+	if variant == "medium" {
+		key = "medium_path"
+	}
+	var raw string
+	if err := h.App.DB.QueryRow(`SELECT COALESCE(meta_json,'') FROM media WHERE id=?`, mediaID).Scan(&raw); err != nil || strings.TrimSpace(raw) == "" {
+		return ""
+	}
+	var root map[string]any
+	if json.Unmarshal([]byte(raw), &root) != nil {
+		return ""
+	}
+	photo, _ := root["photo"].(map[string]any)
+	if photo == nil {
+		return ""
+	}
+	p, _ := photo[key].(string)
+	return strings.TrimSpace(p)
+}
+
+// resolvePhotoVariantFile finds an existing on-disk thumb/medium for a photo.
+// Order: encrypted derived asset → meta_json pointer → legacy ExpectedPaths.
+func (h *Handler) resolvePhotoVariantFile(mediaID int64, variant string) string {
+	if h == nil || h.App == nil || h.App.DB == nil || mediaID <= 0 {
+		return ""
+	}
+	kind, name := "photo_thumb", "thumb.jpg"
+	if variant == "medium" {
+		kind, name = "photo_medium", "medium.jpg"
+	}
+	try := func(abs string) string {
+		if strings.TrimSpace(abs) == "" {
+			return ""
+		}
+		st, err := os.Stat(abs)
+		if err != nil || st.IsDir() || st.Size() == 0 {
+			return ""
+		}
+		return abs
+	}
+	if enc, ok := storage.LookupEncPath(h.App.DB, mediaID, kind, name); ok {
+		if p := try(enc); p != "" {
+			return p
+		}
+	}
+	if p := try(h.photoMetaVariantPath(mediaID, variant)); p != "" {
+		return p
+	}
+	paths := imagethumb.ResolvedPaths(h.App.DB, h.photoCacheDir(), mediaID)
+	if variant == "medium" {
+		return try(paths.Medium)
+	}
+	return try(paths.Thumb)
 }
 
 func decodePhotoMeta(raw string) *photoparse.PhotoMeta {
@@ -196,14 +250,8 @@ func (h *Handler) resolvePhotoThumbSource(mediaID int64, _ string) (workPath str
 	if h == nil || mediaID <= 0 {
 		return "", cleanup, fmt.Errorf("invalid media id")
 	}
-	paths := imagethumb.ResolvedPaths(h.App.DB, h.photoCacheDir(), mediaID)
-	thumb := strings.TrimSpace(paths.Thumb)
-	if thumb == "" || !fileExists(thumb) {
-		if enc, ok := storage.LookupEncPath(h.App.DB, mediaID, "photo_thumb", "thumb.jpg"); ok && fileExists(enc) {
-			thumb = enc
-		}
-	}
-	if thumb == "" || !fileExists(thumb) {
+	thumb := h.resolvePhotoVariantFile(mediaID, "thumb")
+	if thumb == "" {
 		return "", cleanup, fmt.Errorf("photo thumb unavailable")
 	}
 	return storage.MaterializeCLIFile(h.App.DB, h.KeyVault, mediaID, thumb)
@@ -211,7 +259,7 @@ func (h *Handler) resolvePhotoThumbSource(mediaID int64, _ string) (workPath str
 
 // GeneratePhotoVariants creates cached thumb/medium JPEGs for an image media item.
 func (h *Handler) GeneratePhotoVariants(mediaID int64) {
-	if h == nil || mediaID <= 0 {
+	if h == nil || h.App == nil || h.App.DB == nil || mediaID <= 0 {
 		return
 	}
 	var filePath, fileType sql.NullString

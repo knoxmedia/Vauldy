@@ -220,3 +220,33 @@ func TestUserHistoryHidesUnpublishedMediaFromHomeLookup(t *testing.T) {
 		t.Fatalf("Home history retained unpublished or orphan ghost rows: %+v body=%s", payload.Items, w.Body.String())
 	}
 }
+
+func TestUserHistoryArtwork(t *testing.T) {
+	h := setupUserHistoryTestDB(t)
+	for _, tc := range []struct{ name, meta, poster, backdrop string }{
+		{"direct", `{"scrape":{"poster":"/uploads/posters/objects/sha256/ab/a.jpg","backdrop":"/metadata/wide.jpg","extra":{"poster":"ignored"}}}`, "/uploads/posters/objects/sha256/ab/a.jpg", "/metadata/wide.jpg"},
+		{"series", `{"scrape":{"poster":"  ","extra":{"poster":" /metadata/p.jpg ","series_backdrop":"/metadata/s.jpg"}}}`, "/metadata/p.jpg", "/metadata/s.jpg"},
+		{"invalid", "{", "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := h.App.DB.Exec(`UPDATE media SET file_path='E:/movies/a.enc',meta_json=?,ingest_generation=4 WHERE id=10`, tc.meta); err != nil {
+				t.Fatal(err)
+			}
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			c.Request = httptest.NewRequest(http.MethodGet, "/api/v1/user/history?library_types=movie", nil)
+			setUserCtx(c, 1, "user", "viewer")
+			h.UserHistory(c)
+			var payload struct {
+				Items []map[string]any `json:"items"`
+			}
+			if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &payload) != nil || len(payload.Items) != 1 {
+				t.Fatalf("status=%d body=%s", w.Code, w.Body.String())
+			}
+			row := payload.Items[0]
+			if row["file_type"] != "video" || row["poster_url"] != tc.poster || row["backdrop_url"] != tc.backdrop || row["encrypted_asset"] != true || row["ingest_generation"] != float64(4) {
+				t.Fatalf("unexpected history artwork: %v", row)
+			}
+		})
+	}
+}

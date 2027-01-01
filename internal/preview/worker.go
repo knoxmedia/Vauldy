@@ -99,7 +99,7 @@ func (w *Worker) Ensure(ctx context.Context, mediaID int64, inputPath string, du
 		return info, err
 	}
 	w.startOnce(ctx, mediaID, inputPath, durationSec, intervalSec, countNum)
-	return Info{Status: "waiting", Interval: intervalSec, ThumbCount: countNum, Width: 240, Height: 135}, nil
+	return Info{Status: "waiting", Interval: intervalSec, ThumbCount: countNum, Width: ThumbWidth, Height: ThumbHeight}, nil
 }
 
 // UpsertWaitingPreviewTask queues preview work for media_id. Existing failed rows are left unchanged.
@@ -108,7 +108,7 @@ func TaskParameters(durationSec int64) (intervalSec, countNum int) {
 	if durationSec <= 0 {
 		durationSec = 600
 	}
-	intervalSec = int(math.Ceil(float64(durationSec) / 100.0))
+	intervalSec = int(math.Ceil(float64(durationSec) / maxThumbCount))
 	if intervalSec < 5 {
 		intervalSec = 5
 	}
@@ -116,8 +116,8 @@ func TaskParameters(durationSec int64) (intervalSec, countNum int) {
 	if countNum < 1 {
 		countNum = 1
 	}
-	if countNum > 100 {
-		countNum = 100
+	if countNum > maxThumbCount {
+		countNum = maxThumbCount
 	}
 	return intervalSec, countNum
 }
@@ -286,10 +286,9 @@ func (w *Worker) run(ctx context.Context, mediaID int64, inputPath string, durat
 	vttStage := filepath.Join(outDir, "thumbs."+token+".tmp.vtt")
 	defer os.Remove(spriteStage)
 	defer os.Remove(vttStage)
-	filter := fmt.Sprintf("fps=1/%d,scale=240:135,tile=10x10", intervalSec)
-	out, err := w.runFFmpegOnce(ctx, mediaID, inputPath, durationSec, filter, spriteStage)
+	err := w.captureSprite(ctx, mediaID, inputPath, durationSec, intervalSec, count, spriteStage)
 	if err != nil {
-		return w.handleRunError(ctx, mediaID, errors.Join(err, errorFromOutput(out)))
+		return w.handleRunError(ctx, mediaID, err)
 	}
 	if err = os.WriteFile(vttStage, []byte(buildVTT(count, intervalSec, durationSec)), 0644); err != nil {
 		return w.failGuarded(ctx, mediaID, err)
@@ -438,15 +437,16 @@ func errorFromOutput(out []byte) error {
 // liveness runner so a long capture keeps the task alive while ffmpeg emits
 // output and is force-cancelled when output stalls. A test-injected runFFmpeg
 // (mock) is honored unchanged.
-func (w *Worker) runFFmpegOnce(ctx context.Context, mediaID int64, inputPath string, durationSec int64, filter, spriteStage string) ([]byte, error) {
+func (w *Worker) runFFmpegOnce(ctx context.Context, mediaID int64, inputPath string, durationSec int64, pre []string, filter, spriteStage string) ([]byte, error) {
+	post := []string{"-vf", filter, "-frames:v", "1", "-q:v", "3", spriteStage}
 	if w.runFFmpeg != nil {
-		return w.runFFmpeg(ctx, w.DB, w.Vault, w.FFmpegPath, mediaID, inputPath, 0, float64(durationSec), nil, []string{"-vf", filter, "-frames:v", "1", "-q:v", "3", spriteStage}, "")
+		return w.runFFmpeg(ctx, w.DB, w.Vault, w.FFmpegPath, mediaID, inputPath, 0, float64(durationSec), pre, post, "")
 	}
 	live := w.runFFmpegLive
 	if live == nil {
 		live = storage.RunFFmpegWithLiveness
 	}
-	return live(ctx, w.DB, w.Vault, w.FFmpegPath, mediaID, inputPath, 0, float64(durationSec), nil, []string{"-vf", filter, "-frames:v", "1", "-q:v", "3", spriteStage}, "", func() { progressctx.Report(ctx) })
+	return live(ctx, w.DB, w.Vault, w.FFmpegPath, mediaID, inputPath, 0, float64(durationSec), pre, post, "", func() { progressctx.Report(ctx) })
 }
 func (w *Worker) handleRunError(ctx context.Context, mediaID int64, err error) error {
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || ctx.Err() != nil {
@@ -470,9 +470,9 @@ func (w *Worker) failGuarded(ctx context.Context, mediaID int64, runErr error) e
 func buildVTT(count int, intervalSec int, durationSec int64) string {
 	var b strings.Builder
 	b.WriteString("WEBVTT\n\n")
-	cols := 10
-	w := 240
-	h := 135
+	cols := SpriteCols
+	w := ThumbWidth
+	h := ThumbHeight
 	total := int(durationSec)
 	if total <= 0 {
 		total = count * intervalSec
@@ -514,3 +514,10 @@ func trimErr(out string, err error) string {
 	}
 	return msg
 }
+
+const (
+	ThumbWidth    = 240
+	ThumbHeight   = 135
+	SpriteCols    = 10
+	maxThumbCount = 100
+)

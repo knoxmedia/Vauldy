@@ -72,12 +72,12 @@ func TestMountStaticRoutesBundledPowerPlayer(t *testing.T) {
 func TestMountWebFrontendEmbed(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	fsys := fstest.MapFS{
-		"index.html":              {Data: []byte("<html>ok</html>")},
-		"assets/app.js":           {Data: []byte("console.log(1)")},
+		"index.html":               {Data: []byte("<html>ok</html>")},
+		"assets/app.js":            {Data: []byte("console.log(1)")},
 		"static/powerplayer6/x.js": {Data: []byte("x")},
 	}
 	r := gin.New()
-	mountWebFrontend(r, webBundle{embedFS: fsys})
+	mountWebFrontend(r, webBundle{embedFS: fsys}, "")
 
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest("GET", "/assets/app.js", nil)

@@ -55,6 +55,7 @@ func TestEnqueueExplicitPostIngestStateMatrix(t *testing.T) {
 		{"done", postingest.StatusDone, postingest.StatusDone, false},
 		{"failed", postingest.StatusFailed, postingest.StatusWaiting, true},
 		{"cancelled", postingest.StatusCancelled, postingest.StatusWaiting, true},
+		{"skipped", postingest.StatusSkipped, postingest.StatusWaiting, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db, mid, sid := explicitPostIngestDB(t)

@@ -223,6 +223,117 @@ func (a *ScanAdapter) Recent(ctx context.Context, tx *sql.Tx, f Filters, limit i
 	return ids, rows.Err()
 }
 
+// LyricTaskAdapter projects lyric_task (manual/auto ASR lyric recognition).
+type LyricTaskAdapter struct{ db *sql.DB }
+
+func NewLyricTaskAdapter(db *sql.DB) *LyricTaskAdapter { return &LyricTaskAdapter{db: db} }
+func (*LyricTaskAdapter) Kind() string                 { return "lyric_task" }
+func (a *LyricTaskAdapter) Read(ctx context.Context, tx *sql.Tx, id int64) (*RawTaskRow, error) {
+	r := &RawTaskRow{SourceKind: a.Kind(), SourceID: id, TaskType: "lyric_recognize", MaxAttempts: 3}
+	var started, finished, createdAt, updatedAt sql.NullTime
+	var mediaID sql.NullInt64
+	var libraryID sql.NullInt64
+	err := tx.QueryRowContext(ctx, `
+		SELECT t.id, COALESCE(t.status,'pending'), COALESCE(t.priority,0),
+		       t.created_at, t.updated_at,
+		       t.started_at, t.finished_at, t.media_id, m.library_id,
+		       COALESCE(m.title,''), COALESCE(m.file_path,''), COALESCE(t.message,'')
+		FROM lyric_task t
+		LEFT JOIN media m ON m.id = t.media_id
+		WHERE t.id = ?`, id).Scan(
+		&r.SourceID, &r.RawStatus, &r.BasePriority,
+		&createdAt, &updatedAt, &started, &finished,
+		&mediaID, &libraryID, &r.MediaTitle, &r.MediaFilePath, &r.TerminalReason,
+	)
+	if err != nil {
+		return nil, err
+	}
+	r.CreatedAt = createdAt.Time
+	if updatedAt.Valid {
+		r.UpdatedAt = updatedAt.Time
+	} else if createdAt.Valid {
+		r.UpdatedAt = createdAt.Time
+	}
+	if mediaID.Valid {
+		r.MediaID = &mediaID.Int64
+	}
+	if libraryID.Valid {
+		r.LibraryID = &libraryID.Int64
+	}
+	// lyric_task has no generation column; standalone identity.
+	r.Generation = 0
+	return r, nil
+}
+func (a *LyricTaskAdapter) ListIDs(ctx context.Context, tx *sql.Tx, f Filters) ([]int64, error) {
+	w, args, bad := simpleExternalWhere(f, "t", "m.library_id", false)
+	if bad {
+		return nil, nil
+	}
+	rows, e := tx.QueryContext(ctx, `SELECT t.id FROM lyric_task t LEFT JOIN media m ON m.id=t.media_id`+w+` ORDER BY t.id`, args...)
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if e = rows.Scan(&id); e != nil {
+			return nil, e
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+func (a *LyricTaskAdapter) Count(ctx context.Context, tx *sql.Tx, f Filters) (int64, error) {
+	w, args, bad := simpleExternalWhere(f, "t", "m.library_id", false)
+	if bad {
+		return 0, nil
+	}
+	var n int64
+	e := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM lyric_task t LEFT JOIN media m ON m.id=t.media_id`+w, args...).Scan(&n)
+	return n, e
+}
+func (a *LyricTaskAdapter) Oldest(ctx context.Context, tx *sql.Tx, f Filters, limit int) ([]int64, error) {
+	w, args, bad := simpleExternalWhere(f, "t", "m.library_id", false)
+	if bad {
+		return nil, nil
+	}
+	rows, e := tx.QueryContext(ctx, `SELECT t.id FROM lyric_task t LEFT JOIN media m ON m.id=t.media_id`+w+` ORDER BY t.created_at ASC, t.id ASC LIMIT ?`, append(args, limit)...)
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if e = rows.Scan(&id); e != nil {
+			return nil, e
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+func (a *LyricTaskAdapter) Recent(ctx context.Context, tx *sql.Tx, f Filters, limit int) ([]int64, error) {
+	w, args, bad := simpleExternalWhere(f, "t", "m.library_id", false)
+	if bad {
+		return nil, nil
+	}
+	rows, e := tx.QueryContext(ctx, `SELECT t.id FROM lyric_task t LEFT JOIN media m ON m.id=t.media_id`+w+` ORDER BY COALESCE(t.updated_at, t.created_at) DESC, t.id DESC LIMIT ?`, append(args, limit)...)
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if e = rows.Scan(&id); e != nil {
+			return nil, e
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
 func simpleExternalWhere(f Filters, alias, libraryExpr string, hasGeneration bool) (string, []any, bool) {
 	if f.Removed == "only" || f.TaskType == "__impossible__" {
 		return "", nil, true

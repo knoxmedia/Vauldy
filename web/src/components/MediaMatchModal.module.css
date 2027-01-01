@@ -6,7 +6,7 @@
 }
 
 .filePathValue {
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--knox-text-secondary);
 }
 
 .toolbar {
@@ -21,18 +21,18 @@
   border: none;
   background: none;
   padding: 0;
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--knox-text-secondary);
   font-size: 14px;
   cursor: pointer;
 }
 
 .toolbarAction:hover,
 .toolbarActionActive {
-  color: #ed6d00;
+  color: var(--knox-accent);
 }
 
 .toolbarLabel {
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
   font-size: 14px;
 }
 
@@ -41,19 +41,19 @@
 }
 
 .sourceSelect :global(.ant-select-selection-item) {
-  color: #ed6d00 !important;
+  color: var(--knox-accent) !important;
   padding-inline-end: 18px !important;
 }
 
 .sourceSelectIcon {
-  color: #ed6d00 !important;
+  color: var(--knox-accent) !important;
   font-size: 10px;
 }
 
 .searchForm {
   margin-bottom: 12px;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--knox-border-soft);
 }
 
 .formRow {
@@ -93,7 +93,7 @@
 }
 
 .resultList > li + li {
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--knox-border-soft);
 }
 
 .resultRow {
@@ -111,7 +111,7 @@
 }
 
 .resultRow:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--knox-bg-hover);
 }
 
 .resultRow:disabled {
@@ -135,13 +135,13 @@
 .resultTitle {
   font-size: 15px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--knox-text-secondary);
 }
 
 .resultYear {
   flex-shrink: 0;
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--knox-text-muted);
 }
 
 .resultPosterWrap {
@@ -153,7 +153,7 @@
   height: 84px;
   object-fit: cover;
   border-radius: 4px;
-  background: #1a1a24;
+  background: var(--knox-bg-tint);
   display: block;
 }
 
@@ -161,16 +161,16 @@
   width: 56px;
   height: 84px;
   border-radius: 4px;
-  background: #1a1a24;
+  background: var(--knox-bg-tint);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--knox-text-muted);
 }
 
 .posterBusy {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--knox-bg-hover);
 }
 
 .sourceTag {
@@ -181,5 +181,5 @@
 
 .overview {
   margin-bottom: 0 !important;
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--knox-text-secondary);
 }

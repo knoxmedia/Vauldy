@@ -167,6 +167,8 @@
     "open_nav_aria": "開啟導覽",
     "console_tooltip": "管理控制台",
     "console_aria": "管理控制台",
+    "theme_to_light": "切換到淺色模式",
+    "theme_to_dark": "切換到深色模式",
     "pin_sider": "固定側邊欄",
     "hide_sider": "關閉側邊欄",
     "icon_only": "僅顯示圖示",
@@ -1862,7 +1864,14 @@
     "save_failed": "儲存失敗",
     "saved": "已儲存",
     "imported": "匯入成功",
-    "import_failed": "匯入失敗"
+    "import_failed": "匯入失敗",
+    "delete_subtitle": "刪除字幕",
+    "delete_subtitle_confirm_title": "刪除匯入字幕？",
+    "delete_subtitle_confirm": "將刪除目前匯入的字幕軌及其全部內容，此操作無法復原。",
+    "delete_subtitle_ok": "確認刪除",
+    "delete_disabled_hint": "僅可刪除匯入的字幕",
+    "deleted": "已刪除字幕",
+    "delete_failed": "刪除失敗"
   },
   "components": {
     "now_playing_indicator": {
